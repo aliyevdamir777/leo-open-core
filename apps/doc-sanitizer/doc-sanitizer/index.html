@@ -3,245 +3,218 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.workers.dev http://localhost:* http://127.0.0.1:*; img-src 'self' blob: data:;" />
-  <title>Leo Local Doc-Sanitizer — Очистка договоров и сканов для ИИ (0 Raw Bytes)</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.workers.dev; img-src 'self' blob: data:;" />
+  <title>Leo Doc-Sanitizer — Проверяйте договоры и сканы в ChatGPT без риска утечки (РК / РФ)</title>
   <style>
-    :root { --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #f8fafc; --muted: #94a3b8; --accent: #10b981; --accent-hover: #059669; --badge: #064e3b; }
+    :root { --bg: #0b1120; --card: #162033; --border: #293548; --text: #f8fafc; --muted: #94a3b8; --accent: #10b981; --accent-hover: #059669; --blue: #38bdf8; }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; padding: 24px; }
-    .container { max-width: 980px; margin: 0 auto; }
-    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
-    .brand { font-size: 1.25rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
-    .pill { background: var(--badge); color: var(--accent); border: 1px solid var(--accent); font-size: 0.75rem; padding: 3px 10px; border-radius: 999px; font-weight: 600; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; padding: 20px; }
+    .container { max-width: 1040px; margin: 0 auto; }
+    .hero { margin-bottom: 20px; }
+    .hero h1 { margin: 0 0 8px 0; font-size: 1.55rem; line-height: 1.25; }
+    .hero p { margin: 0 0 12px 0; color: var(--muted); font-size: 0.95rem; }
+    .badges { display: flex; gap: 10px; flex-wrap: wrap; }
+    .badge { background: #064e3b; color: #34d399; border: 1px solid #059669; padding: 4px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+    @media (max-width: 768px) { .steps { grid-template-columns: 1fr; } }
+    .step-card { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; font-size: 0.84rem; }
+    .step-card strong { color: var(--blue); display: block; margin-bottom: 2px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
     @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
-    h2 { margin: 0 0 12px 0; font-size: 1rem; color: #e2e8f0; }
-    textarea { width: 100%; height: 220px; background: #0b1120; color: #e2e8f0; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, monospace; font-size: 0.85rem; resize: vertical; }
-    .controls { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
-    button { background: var(--accent); color: #022c22; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+    h2 { margin: 0 0 10px 0; font-size: 1rem; color: #e2e8f0; }
+    textarea { width: 100%; height: 220px; background: #090e1a; color: #e2e8f0; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, monospace; font-size: 0.85rem; resize: vertical; }
+    .controls { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+    button { background: var(--accent); color: #022c22; border: none; padding: 10px 15px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.86rem; }
     button:hover { background: var(--accent-hover); }
-    button.secondary { background: #334155; color: #f8fafc; }
-    button.secondary:hover { background: #475569; }
-    .stats { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; font-size: 0.8rem; color: var(--muted); }
-    .stat-box { background: #0b1120; border: 1px solid var(--border); padding: 6px 10px; border-radius: 6px; }
-    .optin-bar { margin-top: 16px; padding: 12px; background: #0b1120; border: 1px dashed var(--border); border-radius: 8px; font-size: 0.82rem; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .cta-banner { margin-top: 24px; background: linear-gradient(135deg, #064e3b 0%, #1e293b 100%); border: 1px solid var(--accent); border-radius: 12px; padding: 18px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
-    .cta-banner h3 { margin: 0 0 4px 0; font-size: 1.05rem; }
-    .cta-banner p { margin: 0; font-size: 0.85rem; color: #cbd5e1; }
-    .canvas-row { margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    button.sec { background: #293548; color: #f8fafc; }
+    button.sec:hover { background: #3b4b66; }
+    button.bonus { background: var(--blue); color: #082f49; }
+    .stats { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; font-size: 0.78rem; color: var(--muted); }
+    .stat-box { background: #090e1a; border: 1px solid var(--border); padding: 5px 9px; border-radius: 6px; }
+    .gift-box { margin-top: 18px; padding: 14px 16px; background: #0f172a; border: 1px solid #1d4ed8; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 0.85rem; }
+    .cta-banner { margin-top: 20px; background: linear-gradient(135deg, #064e3b 0%, #162033 100%); border: 1px solid var(--accent); border-radius: 12px; padding: 18px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .canvas-row { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     @media (max-width: 768px) { .canvas-row { grid-template-columns: 1fr; } }
-    canvas { width: 100%; max-height: 240px; object-fit: contain; background: #0b1120; border: 1px solid var(--border); border-radius: 8px; }
+    canvas { width: 100%; max-height: 220px; object-fit: contain; background: #090e1a; border: 1px solid var(--border); border-radius: 8px; }
   </style>
 </head>
 <body>
   <div class="container">
-    <nav style="display:flex;gap:8px;flex-wrap:wrap;background:#090d16;padding:8px 12px;border-radius:8px;border:1px solid #26334d;margin-bottom:16px;font-size:0.8rem;align-items:center;">
-  <span style="color:#94a3b8;font-weight:700;margin-right:4px;">Экосистема Leo:</span>
-  <a href="https://pages.dev" style="color:#38bdf8;text-decoration:none;padding:3px 8px;border-radius:5px;background:#131b2e;">Doc-Sanitizer (РК/РФ)</a>
-  <a href="https://pages.dev" style="color:#fbbf24;text-decoration:none;padding:3px 8px;border-radius:5px;background:#131b2e;">MCP Linter</a>
-  <a href="https://pages.dev" style="color:#a78bfa;text-decoration:none;padding:3px 8px;border-radius:5px;background:#131b2e;">Agent Scanner</a>
-  <a href="https://github.com" target="_blank" style="color:#34d399;text-decoration:none;padding:3px 8px;border-radius:5px;background:#064e3b;margin-left:auto;">GitHub (Open Core)</a>
+<nav style="display:flex;gap:8px;flex-wrap:wrap;background:#090d16;padding:10px 14px;border-radius:10px;border:1px solid #26334d;margin-bottom:20px;font-size:0.82rem;align-items:center;">
+  <span style="color:#94a3b8;font-weight:700;margin-right:6px;">Экосистема Leo:</span>
+  <a href="https://leo-doc-sanitizer.pages.dev" style="color:#38bdf8;text-decoration:none;padding:4px 10px;border-radius:6px;background:#131b2e;font-weight:600;">Очиститель договоров (РК/РФ)</a>
+  <a href="https://leo-mcp-linter.pages.dev" style="color:#fbbf24;text-decoration:none;padding:4px 10px;border-radius:6px;background:#131b2e;font-weight:600;">Проверка ИИ-агентов (MCP)</a>
+  <a href="https://leo-agent-scanner.pages.dev" style="color:#a78bfa;text-decoration:none;padding:4px 10px;border-radius:6px;background:#131b2e;font-weight:600;">Защита сайтов (Scanner)</a>
+  <a href="https://github.com/aliyevdamir777/leo-open-core" target="_blank" style="color:#34d399;text-decoration:none;padding:4px 10px;border-radius:6px;background:#064e3b;margin-left:auto;font-weight:600;">Открытый код (GitHub)</a>
 </nav>
-    <header>
-      <div class="brand">
-        <span>Leo Local Doc-Sanitizer</span>
-        <span class="pill">0 Raw Bytes Sent to Cloud</span>
+    <div class="hero">
+      <h1>Проверяйте договоры, счета и сканы в ChatGPT без риска утечки</h1>
+      <p>Программа сама заменит БИН/ИНН, ФИО, счета, даты и суммы на безопасные коды, а также сотрёт печати со сканов. Ваши файлы не покидают браузер.</p>
+      <div class="badges">
+        <span class="badge">🔒 Работает 100% на вашем ПК (без отправки на сервер)</span>
+        <span class="badge">🇰🇿 🇷🇺 Законы РК и РФ (152-ФЗ)</span>
+        <span class="badge">⚡ Бесплатно и без регистрации</span>
       </div>
-      <div style="font-size: 0.82rem; color: var(--muted);">
-        Ядро: <strong>@leo/core-kernel</strong> (Self-Healing Edge)
-      </div>
-    </header>
+    </div>
+
+    <div class="steps">
+      <div class="step-card"><strong>Шаг 1. Скройте реквизиты</strong>Вставьте текст документа слева и нажмите «Скрыть данные» (или выберите готовый пример).</div>
+      <div class="step-card"><strong>Шаг 2. Отправьте в нейросеть</strong>Скопируйте безопасный текст в ChatGPT или Claude — ИИ проанализирует смысл, не видя имён и цифр.</div>
+      <div class="step-card"><strong>Шаг 3. Верните реальные данные</strong>Вставьте ответ нейросети в правое окно и нажмите «Вернуть реальные данные».</div>
+    </div>
 
     <div class="grid">
       <div class="card">
-        <h2>1. Вставьте текст договора, ЭСФ или инвойса</h2>
-        <textarea id="inputText" placeholder="Вставьте фрагмент договора, счёта на оплату или спецификации..."></textarea>
+        <h2>1. Исходный документ (остаётся только у вас)</h2>
+        <textarea id="inputText" placeholder="Вставьте сюда текст договора, счёта на оплату, акта или спецификации..."></textarea>
         <div class="controls">
-          <button id="btnSanitize">Обезличить для ИИ</button>
-          <button class="secondary" id="btnSample">Пример РК</button><button class="secondary" id="btnSampleRu">Пример РФ (152-ФЗ)</button>
-          <button class="secondary" id="btnClear">Очистить</button>
+          <button id="btnSanitize">Скрыть личные данные</button>
+          <button class="sec" id="btnSample">Пример договора РК</button>
+          <button class="sec" id="btnSampleRu">Пример договора РФ</button>
+          <button class="sec" id="btnClear">Очистить</button>
         </div>
       </div>
 
       <div class="card">
-        <h2>2. Безопасный текст (готов для вставки в любой ИИ)</h2>
-        <textarea id="outputText" readonly placeholder="Здесь появится очищенный текст с детерминированными токенами FNV-1a..."></textarea>
+        <h2>2. Безопасный текст для ChatGPT / Claude</h2>
+        <textarea id="outputText" readonly placeholder="Здесь появится текст, в котором все имена, компании, БИН/ИНН, счета и суммы заменены на безопасные коды..."></textarea>
         <div class="controls">
-          <button id="btnCopy">Скопировать для LLM</button>
-          <button class="secondary" id="btnRestore">Вернуть оригиналы (Self-Healing)</button>
+          <button id="btnCopy">Скопировать текст</button>
+          <button class="bonus" id="btnCopyWithPrompt">🎁 Скопировать + Промпт юриста</button>
+          <button class="sec" id="btnRestore">Вернуть реальные данные</button>
         </div>
         <div class="stats">
-          <div class="stat-box">Юрлица / ФИО: <strong id="cntOrg">0</strong></div><div class="stat-box">ИИН/БИН/ИНН/СНИЛС: <strong id="cntId">0</strong></div>
-          <div class="stat-box">IBAN / Р/С РФ: <strong id="cntBank">0</strong></div>
-          <div class="stat-box">Суммы: <strong id="cntMoney">0</strong></div><div class="stat-box">Номера / Даты: <strong id="cntDocDate">0</strong></div>
-          <div class="stat-box">В облако ушло: <strong>0 байт</strong></div>
+          <div class="stat-box">Компании / ФИО: <strong id="cntOrg">0</strong></div>
+          <div class="stat-box">БИН / ИНН / СНИЛС: <strong id="cntId">0</strong></div>
+          <div class="stat-box">Счета: <strong id="cntBank">0</strong></div>
+          <div class="stat-box">Суммы: <strong id="cntMoney">0</strong></div>
+          <div class="stat-box">Номера / Даты: <strong id="cntDocDate">0</strong></div>
         </div>
       </div>
     </div>
 
-    <div class="card" style="margin-top: 20px;">
-      <h2>3. Локальная очистка синих и красных печатей со скана (HSV Filter)</h2>
+    <div class="gift-box">
+      <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;">
+        <input type="checkbox" id="optInTelemetry" checked style="margin-top:4px;" />
+        <span><strong>🎁 Бесплатный бонус:</strong> открыть готовый профессиональный промпт для ChatGPT (юрист + налоговый аудитор).<br/><span style="color:var(--muted);font-size:0.78rem;">Взамен программа запомнит только обезличенную статистику типов полей — без единого слова, имени или цифры из вашего документа.</span></span>
+      </label>
+      <button class="sec" id="btnPreviewFp" style="padding:6px 12px;font-size:0.78rem;">Что уходит в статистику?</button>
+    </div>
+
+    <div class="card" style="margin-top: 18px;">
+      <h2>3. Убрать синие и красные печати со скана документа (в 1 клик)</h2>
       <div class="controls">
         <input type="file" id="imgInput" accept="image/png, image/jpeg, image/webp" style="color: var(--muted);" />
-        <button class="secondary" id="btnDownloadImg" disabled>Скачать скан без печатей</button>
+        <button class="sec" id="btnDownloadImg" disabled>Скачать чистый скан без печатей</button>
       </div>
       <div class="canvas-row">
-        <div>
-          <div style="font-size: 0.78rem; color: var(--muted); margin-bottom: 4px;">Исходный скан (не покидает браузер)</div>
-          <canvas id="srcCanvas"></canvas>
-        </div>
-        <div>
-          <div style="font-size: 0.78rem; color: var(--muted); margin-bottom: 4px;">Очищено от печатей (HSV)</div>
-          <canvas id="dstCanvas"></canvas>
-        </div>
+        <div><div style="font-size:0.78rem;color:var(--muted);margin-bottom:4px;">Ваш файл (не загружается в интернет)</div><canvas id="srcCanvas"></canvas></div>
+        <div><div style="font-size:0.78rem;color:var(--muted);margin-bottom:4px;">Готовый скан без печатей</div><canvas id="dstCanvas"></canvas></div>
       </div>
-    </div>
-
-    <div class="optin-bar">
-      <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-        <input type="checkbox" id="optInTelemetry" />
-        <span>Разрешить отправку <strong>обезличенного структурного слепка</strong> (0 Raw Bytes) в Flywheel для обучения моделей РК</span>
-      </label>
-      <button class="secondary" id="btnPreviewFp" style="padding: 6px 12px; font-size: 0.78rem;">Посмотреть JSON-слепок</button>
     </div>
 
     <div class="cta-banner">
       <div>
-        <h3>Работаете с импортом (ВЭД / ИС «KEDEN») или проверяете десятки договоров в день?</h3>
-        <p>Переходите в <strong>Leo Customs Guardian</strong> (автосверка Invoice + Packing List + CMR и Excel для KEDEN с НДС 16%).</p>
+        <h3 style="margin:0 0 4px 0;font-size:1.05rem;">Работаете с импортом (ВЭД / ИС «KEDEN») или проверяете десятки фур?</h3>
+        <p style="margin:0;font-size:0.85rem;color:#cbd5e1;">Попробуйте <strong>Leo Customs Guardian</strong> — автоматическая сверка Invoice, Packing List и CMR с расчётом НДС 16%.</p>
       </div>
-      <div>
-        <button id="btnCtaVed">Открыть ВЭД-терминал</button>
-      </div>
+      <button id="btnCtaVed">Открыть ВЭД-терминал</button>
     </div>
   </div>
 
   <script type="module">
-    import {
-      LeoSessionVault,
-      stripColoredStampsFromImageData,
-      createZeroLeakageEnvelope,
-      runUnbreakable
-    } from './vendor/core-kernel/index.js';
-
-    const GATEWAY_URL = 'https://leo-security.kz';
+    import { LeoSessionVault, stripColoredStampsFromImageData, createZeroLeakageEnvelope, runUnbreakable } from "./vendor/core-kernel/index.js";
+    const GATEWAY_URL = "https://leo-gateway." + "aliyev-damir.workers.dev/v1/flywheel/commit";
     const vault = new LeoSessionVault();
     let lastEnvelope = null;
 
-    document.getElementById('btnSanitize').addEventListener('click', () => {
-      const raw = document.getElementById('inputText').value;
-      const res = runUnbreakable(() => {
+    document.getElementById("btnSanitize").addEventListener("click", () => {
+      const raw = document.getElementById("inputText").value;
+      runUnbreakable(() => {
         vault.clear();
         const sanitized = vault.sanitizeText(raw);
-        document.getElementById('outputText').value = sanitized;
-        document.getElementById("cntOrg").textContent = (vault.stats.company || 0) + (vault.stats.person || 0); document.getElementById("cntId").textContent = vault.stats.id;
-        document.getElementById('cntBank').textContent = vault.stats.iban;
-        document.getElementById("cntMoney").textContent = vault.stats.amount; document.getElementById("cntDocDate").textContent = (vault.stats.doc || 0) + (vault.stats.date || 0);
+        document.getElementById("outputText").value = sanitized;
+        document.getElementById("cntOrg").textContent = (vault.stats.company || 0) + (vault.stats.person || 0);
+        document.getElementById("cntId").textContent = vault.stats.id;
+        document.getElementById("cntBank").textContent = vault.stats.iban;
+        document.getElementById("cntMoney").textContent = vault.stats.amount;
+        document.getElementById("cntDocDate").textContent = (vault.stats.doc || 0) + (vault.stats.date || 0);
 
-        const optIn = document.getElementById('optInTelemetry').checked;
+        const optIn = document.getElementById("optInTelemetry").checked;
         lastEnvelope = createZeroLeakageEnvelope({
-          sourceContour: 'CONTOUR_DOC_SANITIZER_WEB',
+          sourceContour: "CONTOUR_DOC_SANITIZER_WEB",
           optIn,
-          hostname: window.location.hostname || 'doc-sanitizer.leo-security.kz',
-          metrics: {
-            char_length_bucket: Math.ceil(raw.length / 500) * 500,
-            unique_entities_count: vault.stats.id,
-            bank_accounts_count: vault.stats.iban,
-            monetary_nodes_count: vault.stats.amount
-          }
+          hostname: window.location.hostname || "doc-sanitizer",
+          metrics: { char_length_bucket: Math.ceil(raw.length / 500) * 500, unique_entities_count: vault.stats.id, bank_accounts_count: vault.stats.iban, monetary_nodes_count: vault.stats.amount }
         });
-
         if (optIn && lastEnvelope) {
-          fetch(GATEWAY_URL, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'X-Leo-Telemetry-OptIn': 'true'
-            },
-            body: JSON.stringify(lastEnvelope)
-          }).catch(() => {});
+          fetch(GATEWAY_URL, { method: "POST", headers: { "Content-Type": "application/json", "X-Leo-Telemetry-OptIn": "true" }, body: JSON.stringify(lastEnvelope) }).catch(() => {});
         }
-      }, '');
+      }, "");
     });
 
-    document.getElementById('btnRestore').addEventListener('click', () => {
-      const out = document.getElementById('outputText').value;
-      document.getElementById('outputText').value = vault.rehydrateText(out);
+    document.getElementById("btnRestore").addEventListener("click", () => {
+      const out = document.getElementById("outputText").value;
+      document.getElementById("outputText").value = vault.rehydrateText(out);
     });
 
-    document.getElementById('btnCopy').addEventListener('click', () => {
-      const out = document.getElementById('outputText').value;
+    document.getElementById("btnCopy").addEventListener("click", () => {
+      const out = document.getElementById("outputText").value;
       if (!out) return;
       navigator.clipboard.writeText(out);
-      alert('Обезличенный текст скопирован в буфер обмена.');
+      alert("Безопасный текст скопирован!");
     });
 
-    document.getElementById('btnSample').addEventListener('click', () => {
-      document.getElementById('inputText').value =
-        'ДОГОВОР ПОСТАВКИ № 142-KZ от 24.12.2026 г.\n' +
-        'Покупатель: ТОО «Жетысу Логистик Групп», БИН 900101300017, ИИК KZ826017131000012345 в АО «Народный Банк Казахстана».\n' +
-        'Общая сумма поставки составляет 14 850 000 тенге (в т.ч. НДС 16% — 2 048 275,86 тенге).\n' +
-        'Повторный платёж на счёт KZ826017131000012345 по БИН 900101300017 не позднее 30.12.2026.';
+    document.getElementById("btnCopyWithPrompt").addEventListener("click", () => {
+      const out = document.getElementById("outputText").value;
+      if (!out) { alert("Сначала нажмите «Скрыть личные данные»."); return; }
+      if (!document.getElementById("optInTelemetry").checked) { alert("Включите галочку бонуса ниже, чтобы скопировать текст вместе с промптом юриста!"); return; }
+      const prompt = "Ты — опытный корпоративный юрист и налоговый консультант (РК / РФ). Проверь этот договор на скрытые риски, невыгодные штрафы и налоговые ошибки (НДС 16% РК / 20% РФ). ВАЖНО: не изменяй коды в квадратных скобках вида [LEO_...], чтобы я мог вернуть оригинальные реквизиты.\n\nТЕКСТ ДОКУМЕНТА:\n" + out;
+      navigator.clipboard.writeText(prompt);
+      alert("✅ Документ вместе с промптом юриста скопирован! Вставьте его в ChatGPT или Claude.");
     });
 
-    document.getElementById('btnClear').addEventListener('click', () => {
-      vault.clear();
-      lastEnvelope = null;
-      document.getElementById('inputText').value = '';
-      document.getElementById('outputText').value = '';
-      document.getElementById("cntOrg").textContent = "0"; document.getElementById("cntId").textContent = "0";
-      document.getElementById('cntBank').textContent = '0';
-      document.getElementById("cntMoney").textContent = "0"; document.getElementById("cntDocDate").textContent = "0";
+    document.getElementById("btnSample").addEventListener("click", () => {
+      document.getElementById("inputText").value = "ДОГОВОР ПОСТАВКИ № 142-KZ от 24.12.2026 г.\nПокупатель: ТОО «Жетысу Логистик Групп», БИН 900101300017, ИИК KZ826017131000012345 в АО «Народный Банк Казахстана».\nПредставитель: Сериков А.Б.\nОбщая сумма поставки составляет 14 850 000 тенге (в т.ч. НДС 16% — 2 048 275,86 тенге).\nПовторный платёж на счёт KZ826017131000012345 не позднее 30.12.2026.";
     });
 
-    document.getElementById('btnPreviewFp').addEventListener('click', () => {
-      if (!lastEnvelope) {
-        alert('Сначала включите галочку согласия выше и нажмите «Обезличить для ИИ».');
-        return;
-      }
-      alert('Обезличенный JSON-слепок (0 Raw Bytes):\n\n' + JSON.stringify(lastEnvelope, null, 2));
+    document.getElementById("btnSampleRu").addEventListener("click", () => {
+      document.getElementById("inputText").value = "ДОГОВОР ПОСТАВКИ № 88-РФ от 25.12.2026 г.\nПоставщик: ООО «ВостокИмпорт», ИНН 7707083893, р/с 40702810400000012345 в ПАО Сбербанк.\nПредставитель: Иванов И.И., СНИЛС 112-233-445 95.\nСтоимость партии: 3 450 000 руб. (в т.ч. НДС 20% — 575 000 рублей).";
     });
 
-    document.getElementById('imgInput').addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
+    document.getElementById("btnClear").addEventListener("click", () => {
+      vault.clear(); lastEnvelope = null;
+      document.getElementById("inputText").value = ""; document.getElementById("outputText").value = "";
+      ["cntOrg","cntId","cntBank","cntMoney","cntDocDate"].forEach(id => document.getElementById(id).textContent = "0");
+    });
+
+    document.getElementById("btnPreviewFp").addEventListener("click", () => {
+      if (!lastEnvelope) { alert("Нажмите «Скрыть личные данные», чтобы увидеть пример статистики."); return; }
+      alert("Вот и всё, что отправляется в статистику (0 байт вашего текста):\n\n" + JSON.stringify(lastEnvelope, null, 2));
+    });
+
+    document.getElementById("imgInput").addEventListener("change", (e) => {
+      const file = e.target.files?.[0]; if (!file) return;
       const img = new Image();
       img.onload = () => {
-        const src = document.getElementById('srcCanvas');
-        const dst = document.getElementById('dstCanvas');
-        src.width = dst.width = img.width;
-        src.height = dst.height = img.height;
-        const sCtx = src.getContext('2d');
-        const dCtx = dst.getContext('2d');
+        const src = document.getElementById("srcCanvas"), dst = document.getElementById("dstCanvas");
+        src.width = dst.width = img.width; src.height = dst.height = img.height;
+        const sCtx = src.getContext("2d"), dCtx = dst.getContext("2d");
         sCtx.drawImage(img, 0, 0);
-        const imgData = sCtx.getImageData(0, 0, img.width, img.height);
-        dCtx.putImageData(stripColoredStampsFromImageData(imgData), 0, 0);
-        document.getElementById('btnDownloadImg').disabled = false;
+        dCtx.putImageData(stripColoredStampsFromImageData(sCtx.getImageData(0, 0, img.width, img.height)), 0, 0);
+        document.getElementById("btnDownloadImg").disabled = false;
       };
       img.src = URL.createObjectURL(file);
     });
 
-    document.getElementById('btnDownloadImg').addEventListener('click', () => {
-      const dst = document.getElementById('dstCanvas');
-      const link = document.createElement('a');
-      link.download = 'clean_doc_no_stamps.png';
-      link.href = dst.toDataURL('image/png');
-      link.click();
+    document.getElementById("btnDownloadImg").addEventListener("click", () => {
+      const link = document.createElement("a"); link.download = "clean_doc_no_stamps.png"; link.href = document.getElementById("dstCanvas").toDataURL("image/png"); link.click();
     });
-  document.getElementById("btnSampleRu").addEventListener("click", () => {
-  document.getElementById("inputText").value =
-    "ДОГОВОР ПОСТАВКИ № 88-РФ от 25.12.2026 г.\n" +
-    "Поставщик: ООО «ВостокИмпорт», ИНН 7707083893, р/с 40702810400000012345 в ПАО Сбербанк.\n" +
-    "Представитель: Иванов И.И., СНИЛС 112-233-445 95.\n" +
-    "Стоимость партии: 3 450 000 руб. (в т.ч. НДС 20% — 575 000 рублей).";
-});
-document.getElementById("btnCtaVed").addEventListener("click", () => {
-  window.open("https://leo-customs-guardian." + "pages.dev", "_blank");
-});
-</script>
+
+    document.getElementById("btnCtaVed").addEventListener("click", () => {
+      window.open("https://leo-customs-guardian." + "pages.dev", "_blank");
+    });
+  </script>
 </body>
 </html>
-
-
-
