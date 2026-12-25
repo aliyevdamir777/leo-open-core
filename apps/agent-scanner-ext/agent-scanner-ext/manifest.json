@@ -1,0 +1,12 @@
+﻿{
+  "manifest_version": 3,
+  "name": "Leo Agent-Ready Scanner & Trust Shield",
+  "version": "1.0.0",
+  "description": "Фоновый аудит скрытых промпт-инъекций, невидимых DOM-слоёв и утечек ИИН/БИН РК (0 Raw Bytes)",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["https://workers.dev*"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Leo Agent-Ready Scanner"
+  }
+}

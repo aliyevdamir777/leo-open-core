@@ -1,0 +1,13 @@
+﻿{
+  "name": "@leo/core-kernel",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./validators": "./validators.js",
+    "./vault": "./crypto-vault.js",
+    "./canvas": "./canvas-shield.js",
+    "./telemetry": "./telemetry-guard.js"
+  }
+}
