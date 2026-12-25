@@ -1,0 +1,24 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body { width: 340px; margin: 0; padding: 14px; background: #0f172a; color: #f8fafc; font-family: system-ui, sans-serif; }
+    h3 { margin: 0 0 8px 0; font-size: 1rem; color: #38bdf8; }
+    button { width: 100%; background: #10b981; color: #022c22; border: none; padding: 9px; border-radius: 6px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+    .box { background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 10px; margin-top: 10px; font-size: 0.82rem; }
+    label { display: flex; align-items: center; gap: 6px; font-size: 0.76rem; color: #94a3b8; margin-top: 10px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h3>Leo Agent-Ready Scanner</h3>
+  <div style="font-size: 0.78rem; color: #94a3b8;">Защита от скрытых DOM-атак и утечек ПДн РК</div>
+  <button id="btnAuditTab">Проверить текущую вкладку</button>
+  <label>
+    <input type="checkbox" id="optInExt" checked />
+    Give-to-Get: обмениваться слепками угроз (0 Raw Bytes)
+  </label>
+  <div id="outBox" class="box">Нажмите кнопку для сканирования DOM текущей страницы...</div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

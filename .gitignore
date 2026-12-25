@@ -1,0 +1,9 @@
+node_modules/
+.wrangler/
+.env
+*.key
+*.pem
+tmp-*
+d1-*
+*.jsonl
+.DS_Store
