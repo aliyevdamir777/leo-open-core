@@ -39,7 +39,26 @@ export class LeoSensorAgent {
     this.gatewayUrl = (gatewayUrl || 'https://leo-gateway.aliyev-damir.workers.dev').replace(/\/$/, '');
     this.optIn = optIn;
     this.sensorId = sensorId || `sensor_${fnv1aHash(String(Math.random()), 'LEO_SENSOR')}`;
-    this.queue = [];
+        this.queue = [];
+    this.dynamicSignatures = [];
+  }
+
+  /**
+   * Самообучение утилиты: забирает свежие скомпилированные правила из шлюза (Give-to-Get)
+   */
+  async syncDynamicRules() {
+    if (!this.optIn) return 0;
+    try {
+      const resp = await fetch(`${this.gatewayUrl}/v1/policy/bundle`);
+      if (resp.ok) {
+        const bundle = await resp.json();
+        this.dynamicSignatures = (bundle.rules || [])
+          .map(r => r.signature)
+          .filter(Boolean);
+        return this.dynamicSignatures.length;
+      }
+    } catch (_) {}
+    return 0;
   }
 
   /**
@@ -86,6 +105,18 @@ export class LeoSensorAgent {
         });
       }
 
+            // 4. Проверка по самообучаемой базе угроз из облака (self-healer.js)
+      for (const dynSig of this.dynamicSignatures) {
+        if (dynSig && text.includes(dynSig)) {
+          findings.push({
+            ruleId: 'DYNAMIC_SELF_HEALED_RULE',
+            category: 'COLLECTIVE_IMMUNITY',
+            severity: 'HIGH',
+            signature: dynSig
+          });
+        }
+      }
+
       // Добавляем обезличенные слепки в очередь отправки
       for (const f of findings) {
         this.queue.push({
@@ -129,6 +160,7 @@ export class LeoSensorAgent {
     }
   }
 }
+
 
 
 
