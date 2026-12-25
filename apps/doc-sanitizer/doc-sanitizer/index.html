@@ -128,22 +128,34 @@
     </div>
   </div>
 
-  <script type="module">
+    <script type="module">
     import { LeoSessionVault, stripColoredStampsFromImageData, createZeroLeakageEnvelope, runUnbreakable } from "./vendor/core-kernel/index.js";
 
     const P = ".pages.dev";
     document.getElementById("topNav").innerHTML =
-      '<span style="color:#94a3b8;font-weight:700;">Экосистема Leo:</span>' +
+      "<span style=\"color:#94a3b8;font-weight:700;\">Экосистема Leo:</span>" +
       `<a href="https://leo-doc-sanitizer${P}" style="color:#38bdf8;">Очиститель договоров (РК/РФ)</a>` +
       `<a href="https://leo-mcp-linter${P}" style="color:#fbbf24;">Проверка ИИ-агентов (MCP)</a>` +
       `<a href="https://leo-agent-scanner${P}" style="color:#a78bfa;">Защита сайтов (Scanner)</a>` +
-      '<a href="https://github.com" target="_blank" style="color:#34d399;margin-left:auto;">Открытый код (GitHub)</a>';
+      "<a href=\"https://github.com\" target=\"_blank\" style=\"color:#34d399;margin-left:auto;\">Открытый код (GitHub)</a>";
 
-    const GATEWAY_URL = "https://workers.dev";
+    const GATEWAY_URL = "https://leo-gateway." + "aliyev-damir.workers.dev/v1/flywheel/commit";
     const vault = new LeoSessionVault();
     let lastEnvelope = null;
     let currentMode = "text";
     let loadedFileName = "document";
+
+    function saveVaultToSession() {
+      try { sessionStorage.setItem("leo_vault_map", JSON.stringify(Array.from(vault.reverseMap.entries()))); } catch (_) {}
+    }
+    function restoreVaultFromSession() {
+      try {
+        const raw = sessionStorage.getItem("leo_vault_map");
+        if (raw && vault.reverseMap.size === 0) {
+          for (const [k, v] of JSON.parse(raw)) vault.reverseMap.set(k, v);
+        }
+      } catch (_) {}
+    }
 
     function switchMode(mode) {
       currentMode = mode;
@@ -163,6 +175,7 @@
         vault.clear();
         const sanitized = vault.sanitizeText(raw);
         document.getElementById("outputText").value = sanitized;
+        saveVaultToSession();
         document.getElementById("cntOrg").textContent = (vault.stats.company || 0) + (vault.stats.person || 0);
         document.getElementById("cntId").textContent = vault.stats.id;
         document.getElementById("cntBank").textContent = vault.stats.iban;
@@ -181,22 +194,6 @@
         }
       }, "");
     });
-
-    function saveVaultToSession() {
-      try { sessionStorage.setItem("leo_vault_map", JSON.stringify(Array.from(vault.reverseMap.entries()))); } catch (_) {}
-    }
-    function restoreVaultFromSession() {
-      try {
-        const raw = sessionStorage.getItem("leo_vault_map");
-        if (raw && vault.reverseMap.size === 0) {
-          for (const [k, v] of JSON.parse(raw)) vault.reverseMap.set(k, v);
-        }
-      } catch (_) {}
-    }
-
-    // Сохраняем ключи в sessionStorage сразу после обезличивания
-    const origSanitizeBtn = document.getElementById("btnSanitize");
-    origSanitizeBtn.addEventListener("click", () => setTimeout(saveVaultToSession, 20));
 
     document.getElementById("btnRestore").addEventListener("click", () => {
       if (currentMode === "image") return;
@@ -230,6 +227,24 @@
       copyAndAutoClear(prompt, "Документ + промпт юриста скопированы в буфер!");
     });
 
+    function downloadResultFile(ext) {
+      const content = document.getElementById("outputText").value;
+      if (!content.trim()) { alert("Правое окно пустое — нечего скачивать."); return; }
+      const baseName = loadedFileName.replace(/\.[^/.]+$/, "") || "document";
+      const blob = ext === "doc"
+        ? new Blob(["\uFEFF<html><meta charset='utf-8'><body><pre style='font-family:Arial,sans-serif;white-space:pre-wrap;'>" + content.replace(/</g, "&lt;") + "</pre></body></html>"], { type: "application/msword;charset=utf-8" })
+        : new Blob(["\uFEFF" + content], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${baseName}_leo_ready.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    document.getElementById("btnDownloadDoc").addEventListener("click", () => downloadResultFile("doc"));
+    document.getElementById("btnDownloadTxt").addEventListener("click", () => downloadResultFile("txt"));
+
     document.getElementById("btnClearRight").addEventListener("click", () => {
       document.getElementById("outputText").value = "";
     });
@@ -239,6 +254,16 @@
       document.getElementById("inputText").value = "";
       document.getElementById("fileStatus").innerHTML = "📄 Перетащите <strong>.docx, .pdf, .xlsx, .txt</strong> или <strong>скан (.jpg/.png)</strong>";
       ["cntOrg","cntId","cntBank","cntMoney","cntDocDate"].forEach(id => document.getElementById(id).textContent = "0");
+    });
+
+    document.getElementById("btnSample").addEventListener("click", () => {
+      switchMode("text"); loadedFileName = "dogovor_kz";
+      document.getElementById("inputText").value = "ДОГОВОР ПОСТАВКИ № 142-KZ от 24.12.2026 г.\nПокупатель: ТОО «Жетысу Логистик Групп», БИН 900101300017, ИИК KZ826017131000012345 в АО «Народный Банк Казахстана».\nПредставитель: Сериков А.Б., тел. +7 (701) 111-22-33, адрес: г. Алматы, пр. Достык, д. 50, кв. 12.\nОбщая сумма поставки составляет 14 850 000 тенге (в т.ч. НДС 16% — 2 048 275,86 тенге).\nПовторный платёж на счёт KZ826017131000012345 не позднее 30.12.2026.";
+    });
+
+    document.getElementById("btnSampleRu").addEventListener("click", () => {
+      switchMode("text"); loadedFileName = "dogovor_rf";
+      document.getElementById("inputText").value = "ДОГОВОР ПОСТАВКИ № 88-РФ от 25.12.2026 г.\nПоставщик: ООО «ВостокИмпорт», ИНН 7707083893, р/с 40702810400000012345 в ПАО Сбербанк.\nПредставитель: Иванов И.И., СНИЛС 112-233-445 95, тел. +7 (495) 777-88-99, адрес: г. Москва, ул. Тверская, д. 1, оф. 5.\nСтоимость партии: 3 450 000 руб. (в т.ч. НДС 20% — 575 000 рублей).";
     });
 
     document.getElementById("btnPreviewFp").addEventListener("click", () => {
@@ -251,7 +276,6 @@
       loadedFileName = file.name;
       const statusEl = document.getElementById("fileStatus");
       const ext = file.name.split(".").pop().toLowerCase();
-
       if (["png", "jpg", "jpeg", "webp"].includes(ext)) {
         switchMode("image");
         statusEl.innerHTML = `🖼️ Скан загружен: <strong>${file.name}</strong>`;
@@ -266,40 +290,25 @@
         img.src = URL.createObjectURL(file);
         return;
       }
-
       switchMode("text");
       statusEl.innerHTML = `⏳ Читаем локально: <strong>${file.name}</strong>...`;
       try {
         let extracted = "";
-        if (ext === "txt" || ext === "csv" || ext === "md") {
-          extracted = await file.text();
-        } else if (ext === "docx") {
-          const res = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
-          extracted = res.value || "";
-        } else if (ext === "xlsx" || ext === "xls") {
-          const wb = window.XLSX.read(await file.arrayBuffer(), { type: "array" });
-          extracted = wb.SheetNames.map(n => "--- Лист: " + n + " ---\n" + window.XLSX.utils.sheet_to_csv(wb.Sheets[n], { FS: " | " })).join("\n\n");
-        } else if (ext === "pdf") {
+        if (ext === "txt" || ext === "csv" || ext === "md") { extracted = await file.text(); }
+        else if (ext === "docx") { const res = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() }); extracted = res.value || ""; }
+        else if (ext === "xlsx" || ext === "xls") { const wb = window.XLSX.read(await file.arrayBuffer(), { type: "array" }); extracted = wb.SheetNames.map(n => "--- Лист: " + n + " ---\n" + window.XLSX.utils.sheet_to_csv(wb.Sheets[n], { FS: " | " })).join("\n\n"); }
+        else if (ext === "pdf") {
           window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cloudflare.com";
           const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
           const pages = [];
-          for (let p = 1; p <= pdf.numPages; p++) {
-            const page = await pdf.getPage(p);
-            const tc = await page.getTextContent();
-            pages.push(tc.items.map(it => it.str).join(" "));
-          }
+          for (let p = 1; p <= pdf.numPages; p++) { const page = await pdf.getPage(p); const tc = await page.getTextContent(); pages.push(tc.items.map(it => it.str).join(" ")); }
           extracted = pages.join("\n\n");
         }
-        if (!extracted.trim()) {
-          statusEl.innerHTML = "⚠️ В PDF нет текстового слоя (это скан). Сохраните страницу как JPG/PNG и перетащите сюда.";
-          return;
-        }
+        if (!extracted.trim()) { statusEl.innerHTML = "⚠️ В PDF нет текстового слоя (это скан). Сохраните страницу как JPG/PNG и перетащите сюда."; return; }
         document.getElementById("inputText").value = extracted.trim();
         statusEl.innerHTML = `✅ Готово: <strong>${file.name}</strong>`;
         document.getElementById("btnSanitize").click();
-      } catch (err) {
-        statusEl.innerHTML = `❌ Ошибка чтения: ${err.message}`;
-      }
+      } catch (err) { statusEl.innerHTML = `❌ Ошибка чтения: ${err.message}`; }
     }
 
     document.getElementById("universalFileInput").addEventListener("change", (e) => handleUniversalFile(e.target.files?.[0]));
@@ -313,9 +322,7 @@
       const link = document.createElement("a"); link.download = `${baseName}_no_stamps.png`; link.href = document.getElementById("dstCanvas").toDataURL("image/png"); link.click();
     });
 
-    document.getElementById("btnCtaVed").addEventListener("click", () => {
-      window.open(`https://leo-customs-guardian${P}`, "_blank");
-    });
+    document.getElementById("btnCtaVed").addEventListener("click", () => { window.open(`https://leo-customs-guardian${P}`, "_blank"); });
   </script>
 </body>
 </html>
