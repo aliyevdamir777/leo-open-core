@@ -64,7 +64,7 @@
           <div style="display:flex;gap:5px;">
             <button class="sec" id="btnSample" style="padding:4px 8px;font-size:0.74rem;">Пример РК</button>
             <button class="sec" id="btnSampleRu" style="padding:4px 8px;font-size:0.74rem;">Пример РФ</button>
-            <button class="sec" id="btnClear" style="padding:4px 8px;font-size:0.74rem;">Очистить</button>
+            
           </div>
         </div>
         <div id="dropZone" class="drop-strip">
@@ -94,7 +94,7 @@
           <div class="stat-pill">БИН/ИНН/СНИЛС: <strong id="cntId">0</strong></div>
           <div class="stat-pill">Счета: <strong id="cntBank">0</strong></div>
           <div class="stat-pill">Суммы: <strong id="cntMoney">0</strong></div>
-          <div class="stat-pill">Номера/Даты/Адреса/Тел: <strong id="cntDocDate">0</strong></div>
+          <div class="stat-pill">Номера/Адреса/Тел: <strong id="cntDocDate">0</strong></div>
         </div>
         <textarea id="outputText" placeholder="Здесь появится очищенный текст. После копирования окно очистится само — вставьте сюда ответ из ChatGPT (Ctrl+V) и нажмите «↩ Вернуть реальные данные»..."></textarea>
         <div id="dstImgStage" class="img-stage">
@@ -180,7 +180,7 @@
         document.getElementById("cntId").textContent = vault.stats.id;
         document.getElementById("cntBank").textContent = vault.stats.iban;
         document.getElementById("cntMoney").textContent = vault.stats.amount;
-        document.getElementById("cntDocDate").textContent = (vault.stats.doc || 0) + (vault.stats.date || 0) + (vault.stats.contact || 0);
+        document.getElementById("cntDocDate").textContent = (vault.stats.doc || 0) + (vault.stats.contact || 0);
 
         const optIn = document.getElementById("optInTelemetry").checked;
         lastEnvelope = createZeroLeakageEnvelope({

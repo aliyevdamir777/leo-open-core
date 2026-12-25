@@ -11,7 +11,7 @@ export function canonicalizeCompanyName(name) {
 export class LeoSessionVault {
   constructor(sessionSeed = crypto.randomUUID()) {
     this.sessionSeed = sessionSeed; this.forwardMap = new Map(); this.reverseMap = new Map();
-    this.stats = { id: 0, iban: 0, amount: 0, company: 0, person: 0, doc: 0, date: 0, contact: 0, healed: 0 };
+    this.stats = { id: 0, iban: 0, amount: 0, company: 0, person: 0, doc: 0, contact: 0, healed: 0 };
   }
   tokenizeEntity(rawValue, prefix, statKey, canonicalKey = rawValue.trim()) {
     const lookup = `${prefix}:${canonicalKey}`;
@@ -24,14 +24,12 @@ export class LeoSessionVault {
   }
   sanitizeText(text) {
     let out = String(text || "");
-    // 1. Номера договоров и даты
+    // 1. Номера договоров и удостоверений (даты оставляем открытыми для анализа сроков!)
     out = out.replace(/(?:№|#)\s?[A-Za-zА-Яа-яЁё0-9\-/]{1,25}/g, m => this.tokenizeEntity(m, "LEO_DOC_NUM", "doc"));
-    out = out.replace(/(?<!\d)(?:0[1-9]|[12]\d|3[01])\.(?:0[1-9]|1[0-2])\.(?:19|20)\d{2}(?!\d)/g, m => this.tokenizeEntity(m, "LEO_DATE", "date"));
-    out = out.replace(/(?<!\d)(?:19|20)\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])(?!\d)/g, m => this.tokenizeEntity(m, "LEO_DATE", "date"));
-    // 2. Адреса (РК и РФ: г. Алматы, пр. Достык, д. 50, кв. 12 / г. Москва, ул. Тверская, д. 1, оф. 5)
+    // 2. Адреса (РК и РФ)
     const addrRx = /(?:г\.|город|р-н|обл\.|область)\s*[А-ЯЁӘҒҚҢӨҰҮҺІ][а-яёәғқңөұүһіА-ЯЁӘҒҚҢӨҰҮҺІ0-9\-\s]{2,35}(?:,\s*(?:ул\.|улица|пр\.|пр-т|проспект|мкр\.|микрорайон|пер\.|бул\.|шоссе|д\.|дом|корп\.|стр\.|кв\.|оф\.|офис)\s*[А-ЯЁӘҒҚҢӨҰҮҺІа-яёәғқңөұүһі0-9\-/]{1,35})+/gi;
     out = out.replace(addrRx, m => this.tokenizeEntity(m, "LEO_ADDRESS", "contact"));
-    // 3. Телефоны (РК +7 701..., 8 777... и РФ +7 999..., +7 495..., 8 (800)...)
+    // 3. Телефоны (РК + РФ)
     const phoneRx = /(?<!\d)(?:\+7|8)[\s\-(]*\d{3}[\s\-)]*\d{3}[\s\-]*\d{2}[\s\-]*\d{2}(?!\d)/g;
     out = out.replace(phoneRx, m => this.tokenizeEntity(m, "LEO_PHONE", "contact", m.replace(/\D/g, "")));
     // 4. Юрлица (РК + РФ)
@@ -42,7 +40,9 @@ export class LeoSessionVault {
     out = out.replace(fioInitRx, m => this.tokenizeEntity(m, "LEO_PERSON", "person", m.replace(/\s+/g, " ").trim()));
     const fioFullRx = /(?<![а-яА-ЯёЁәғқңөұүһіӘҒҚҢӨҰҮҺІ])[А-ЯЁӘҒҚҢӨҰҮҺІ][а-яёәғқңөұүһі]{1,25}\s+[А-ЯЁӘҒҚҢӨҰҮҺІ][а-яёәғқңөұүһі]{1,25}\s+[А-ЯЁӘҒҚҢӨҰҮҺІ][а-яёәғқңөұүһі]{2,25}(?:вич|вна|улы|қызы|оглы|кызы)(?![а-яА-ЯёЁәғқңөұүһіӘҒҚҢӨҰҮҺІ])/g;
     out = out.replace(fioFullRx, m => this.tokenizeEntity(m, "LEO_PERSON", "person", m.replace(/\s+/g, " ").trim()));
-    // 6. Банковские счета, СНИЛС, ИИН/БИН/ИНН и суммы
+    // 6. Контекстная страховка для ИИН/БИН/ИНН с явной меткой (даже если в договоре тестовый номер)
+    out = out.replace(/\b(ИИН|БИН|ИНН)\s*[:№]?\s*(\d{10,12})\b/gi, (m, label, num) => label + " " + this.tokenizeEntity(num, "LEO_TAX_ID", "id"));
+    // 7. Банковские счета, СНИЛС, ИИН/БИН/ИНН без метки (по контрольной сумме) и суммы
     out = out.replace(/\bKZ\d{2}[A-Z0-9]{16}\b/g, m => this.tokenizeEntity(m, "LEO_IBAN", "iban"));
     out = out.replace(/\b\d{20}\b/g, m => isValidRuBankAccount(m) ? this.tokenizeEntity(m, "LEO_RU_ACC", "iban") : m);
     out = out.replace(/\b\d{3}-\d{3}-\d{3}\s?\d{2}\b/g, m => isValidRuSnils(m) ? this.tokenizeEntity(m, "LEO_RU_SNILS", "id") : m);
@@ -63,6 +63,6 @@ export class LeoSessionVault {
   }
   clear() {
     this.forwardMap.clear(); this.reverseMap.clear();
-    this.stats = { id: 0, iban: 0, amount: 0, company: 0, person: 0, doc: 0, date: 0, contact: 0, healed: 0 };
+    this.stats = { id: 0, iban: 0, amount: 0, company: 0, person: 0, doc: 0, contact: 0, healed: 0 };
   }
 }
