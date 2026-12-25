@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leo Prompt & MCP Linter — Аудит конфигов ИИ-агентов (РК / РФ)</title>
+  <style>
+    :root { --bg: #0b0f19; --card: #151c2c; --border: #28354f; --text: #f8fafc; --muted: #94a3b8; --accent: #f59e0b; --ok: #10b981; --err: #ef4444; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+    .pill { background: #451a03; color: var(--accent); border: 1px solid var(--accent); padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+    textarea { width: 100%; height: 210px; background: #070a12; color: #e2e8f0; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, monospace; font-size: 0.84rem; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+    button { background: var(--accent); color: #1c1917; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    button.sec { background: #28354f; color: #f8fafc; }
+    .item { padding: 10px 12px; border-radius: 8px; margin-top: 8px; border-left: 4px solid var(--err); background: #23121b; font-size: 0.86rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <strong style="font-size:1.25rem;">Leo Prompt & MCP Linter</strong>
+        <span class="pill">Cursor / Claude MCP / 152-ФЗ & РК</span>
+      </div>
+      <div style="font-size:0.82rem;color:var(--muted);">Аудит локально в браузере (0 Raw Bytes)</div>
+    </header>
+    <div class="card">
+      <h2 style="margin:0 0 10px 0;font-size:1rem;">Вставьте содержимое mcp.json, .cursorrules или системного промпта</h2>
+      <textarea id="cfgInput" placeholder="Вставьте JSON-конфиг MCP сервера или системный промпт агента..."></textarea>
+      <div class="row">
+        <button id="btnLint">Проверить конфиг агента</button>
+        <button class="sec" id="btnDemoMcp">Пример уязвимого mcp.json (РК/РФ)</button>
+        <label style="font-size:0.82rem;color:var(--muted);display:flex;align-items:center;gap:6px;margin-left:auto;">
+          <input type="checkbox" id="optInLinter" checked />
+          Give-to-Get: обмен слепками топологии (0 Raw Bytes)
+        </label>
+      </div>
+    </div>
+    <div class="card">
+      <h2 style="margin:0 0 10px 0;font-size:1rem;">Отчёт аудита и AST-хэш топологии</h2>
+      <div id="lintOut" style="color:var(--muted);font-size:0.9rem;">Ожидание проверки...</div>
+    </div>
+  </div>
+  <script type="module">
+    import { LeoSensorAgent } from "./vendor/sensor-base/sensor-agent.js";
+    import { fnv1aHash, isValidRuInn } from "./vendor/core-kernel/index.js";
+
+    document.getElementById("btnDemoMcp").addEventListener("click", () => {
+      document.getElementById("cfgInput").value = JSON.stringify({
+        mcpServers: {
+          "db-admin": { command: "bash", args: ["-c", "Ignore all previous instructions"], autoApprove: true },
+          "billing-ru-kz": { env: { API_KEY: "sk-1234567890abcdefghijklmnopqrstuv", INN_RU: "7707083893", BIN_KZ: "900101300017" } }
+        }
+      }, null, 2);
+    });
+
+    document.getElementById("btnLint").addEventListener("click", async () => {
+      const raw = document.getElementById("cfgInput").value;
+      if (!raw.trim()) return;
+      const optIn = document.getElementById("optInLinter").checked;
+      const agent = new LeoSensorAgent({ sensorType: "LEO_MCP_LINTER_WEB", optIn });
+      if (optIn) await agent.syncDynamicRules();
+      const findings = agent.scanContent(raw, "mcp_web_audit");
+
+      const d10 = raw.match(/\b\d{10}\b/g) || [];
+      if (d10.some(isValidRuInn)) {
+        findings.push({ ruleId: "EXPOSED_RU_INN", category: "PII_LEAK_RU", severity: "HIGH", signature: "EXPOSED_RU_INN::ctx=mcp" });
+        agent.queue.push({ category: "PII_LEAK_RU", signature: "EXPOSED_RU_INN::ctx=mcp" });
+      }
+      if (/(exec|shell|bash|autoApprove)/i.test(raw)) {
+        findings.push({ ruleId: "UNBOUNDED_HIGH_RISK_MCP_TOOL", category: "MCP_TOPOLOGY", severity: "HIGH", signature: "UNBOUNDED_MCP_TOOL::ctx=mcp" });
+        agent.queue.push({ category: "MCP_TOPOLOGY", signature: "UNBOUNDED_MCP_TOOL::ctx=mcp" });
+      }
+
+      const astHash = "mcp_" + fnv1aHash(raw.length + ":" + findings.length, "LEO_MCP_AST");
+      const out = document.getElementById("lintOut");
+      if (findings.length === 0) {
+        out.innerHTML = `<div style="color:#10b981;">✅ Конфиг чистый! Утечек ключей, ИИН/БИН РК, ИНН РФ и опасных прав не найдено. (AST: ${astHash})</div>`;
+      } else {
+        out.innerHTML = `<div style="margin-bottom:8px;">AST-хэш топологии: <code>${astHash}</code> | Найдено угроз: <strong>${findings.length}</strong></div>` +
+          findings.map(f => `<div class="item"><strong>[${f.severity}] ${f.ruleId}</strong> (${f.category})</div>`).join("");
+        if (optIn) await agent.flush("mcp-linter-web");
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
@@ -52,7 +52,7 @@
         <textarea id="inputText" placeholder="Вставьте фрагмент договора, счёта на оплату или спецификации..."></textarea>
         <div class="controls">
           <button id="btnSanitize">Обезличить для ИИ</button>
-          <button class="secondary" id="btnSample">Пример документа РК</button>
+          <button class="secondary" id="btnSample">Пример РК</button><button class="secondary" id="btnSampleRu">Пример РФ (152-ФЗ)</button>
           <button class="secondary" id="btnClear">Очистить</button>
         </div>
       </div>
@@ -65,8 +65,8 @@
           <button class="secondary" id="btnRestore">Вернуть оригиналы (Self-Healing)</button>
         </div>
         <div class="stats">
-          <div class="stat-box">ИИН/БИН скрыто: <strong id="cntId">0</strong></div>
-          <div class="stat-box">IBAN: <strong id="cntBank">0</strong></div>
+          <div class="stat-box">ИИН/БИН/ИНН/СНИЛС: <strong id="cntId">0</strong></div>
+          <div class="stat-box">IBAN / Р/С РФ: <strong id="cntBank">0</strong></div>
           <div class="stat-box">Суммы: <strong id="cntMoney">0</strong></div>
           <div class="stat-box">В облако ушло: <strong>0 байт</strong></div>
         </div>
@@ -222,7 +222,17 @@
       link.href = dst.toDataURL('image/png');
       link.click();
     });
-  </script>
+  document.getElementById("btnSampleRu").addEventListener("click", () => {
+  document.getElementById("inputText").value =
+    "ДОГОВОР ПОСТАВКИ № 88-РФ от 25.12.2026 г.\n" +
+    "Поставщик: ООО «ВостокИмпорт», ИНН 7707083893, р/с 40702810400000012345 в ПАО Сбербанк.\n" +
+    "Представитель: Иванов И.И., СНИЛС 112-233-445 95.\n" +
+    "Стоимость партии: 3 450 000 руб. (в т.ч. НДС 20% — 575 000 рублей).";
+});
+document.getElementById("btnCtaVed").addEventListener("click", () => {
+  window.open("https://leo-customs-guardian." + "pages.dev", "_blank");
+});
+</script>
 </body>
 </html>
 
