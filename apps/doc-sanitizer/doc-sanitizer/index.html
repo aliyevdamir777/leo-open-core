@@ -80,14 +80,14 @@
           <span style="font-size:0.74rem;color:var(--muted);margin-top:6px;">Оригинал скана (не покидает ваш компьютер)</span>
         </div>
         <div class="btn-row">
-          <button id="btnSanitize" style="width:100%;">🔒 Скрыть личные данные (или стереть печати)</button>
+          <button id="btnSanitize" style="flex:1;">🔒 Скрыть личные данные (или стереть печати)</button><button class="sec" id="btnClear" style="border:1px solid #475569;">🗑 Очистить</button>
         </div>
       </div>
 
       <div class="panel">
         <div class="panel-head">
           <h2>2. Безопасный результат для ИИ</h2>
-          <div style="display:flex;gap:6px;"><button class="sec" id="btnRestore" style="padding:4px 9px;font-size:0.74rem;background:#064e3b;color:#34d399;border:1px solid #10b981;">↩ Вернуть реальные данные</button><button class="sec" id="btnClearRight" style="padding:4px 8px;font-size:0.74rem;">Очистить</button></div>
+          <div style="display:flex;gap:6px;"><button class="sec" id="btnRestore" style="padding:4px 9px;font-size:0.74rem;background:#064e3b;color:#34d399;border:1px solid #10b981;">↩ Вернуть реальные данные</button></div>
         </div>
         <div class="stats" style="margin-top:0;margin-bottom:8px;">
           <div class="stat-pill">Компании/ФИО: <strong id="cntOrg">0</strong></div>
@@ -105,7 +105,7 @@
           <button id="btnCopy">Копировать</button>
           <button class="bonus" id="btnCopyWithPrompt">🎁 + Промпт юриста</button>
           <button class="sec" id="btnDownloadDoc" style="margin-left:auto;">⬇ Скачать (.doc)</button>
-          <button class="sec" id="btnDownloadTxt">⬇ .txt</button>
+          <button class="sec" id="btnDownloadTxt">⬇ .txt</button><button class="sec" id="btnClearRight" style="border:1px solid #475569;">🗑 Очистить</button>
         </div>
         <div class="btn-row" id="imgActions" style="display:none;">
           <button id="btnDownloadImg" style="width:100%;">⬇ Скачать чистый скан без печатей (.png)</button>
@@ -246,12 +246,14 @@
     document.getElementById("btnDownloadTxt").addEventListener("click", () => downloadResultFile("txt"));
 
     document.getElementById("btnClearRight").addEventListener("click", () => {
-      document.getElementById("outputText").value = "";
+      const outEl = document.getElementById("outputText");
+      outEl.value = "";
+      outEl.placeholder = "Здесь появится очищенный текст. Вставьте сюда ответ из ChatGPT (Ctrl+V) и нажмите «↩ Вернуть реальные данные»...";
     });
-
     document.getElementById("btnClear").addEventListener("click", () => {
       switchMode("text"); loadedFileName = "document";
       document.getElementById("inputText").value = "";
+      document.getElementById("universalFileInput").value = "";
       document.getElementById("fileStatus").innerHTML = "📄 Перетащите <strong>.docx, .pdf, .xlsx, .txt</strong> или <strong>скан (.jpg/.png)</strong>";
       ["cntOrg","cntId","cntBank","cntMoney","cntDocDate"].forEach(id => document.getElementById(id).textContent = "0");
     });
