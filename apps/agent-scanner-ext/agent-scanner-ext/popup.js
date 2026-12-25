@@ -10,7 +10,7 @@ const HUMAN_LABELS = {
 };
 
 document.getElementById('btnOpenWeb').addEventListener('click', () => {
-  chrome.tabs.create({ url: 'https://leo-agent-scanner.pages.dev' });
+  chrome.tabs.create({ url: 'https://scanner.leocore.kz' });
 });
 
 document.getElementById('btnAuditTab').addEventListener('click', async () => {
@@ -33,7 +33,6 @@ document.getElementById('btnAuditTab').addEventListener('click', async () => {
     const optIn = document.getElementById('optInExt').checked;
     const agent = new LeoSensorAgent({
       sensorType: 'CHROME_EXT_SCANNER',
-      gatewayUrl: 'https://leo-gateway.aliyev-damir.workers.dev',
       optIn
     });
 
