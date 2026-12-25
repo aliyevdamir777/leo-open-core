@@ -67,7 +67,7 @@
         <div class="stats">
           <div class="stat-box">Юрлица / ФИО: <strong id="cntOrg">0</strong></div><div class="stat-box">ИИН/БИН/ИНН/СНИЛС: <strong id="cntId">0</strong></div>
           <div class="stat-box">IBAN / Р/С РФ: <strong id="cntBank">0</strong></div>
-          <div class="stat-box">Суммы: <strong id="cntMoney">0</strong></div>
+          <div class="stat-box">Суммы: <strong id="cntMoney">0</strong></div><div class="stat-box">Номера / Даты: <strong id="cntDocDate">0</strong></div>
           <div class="stat-box">В облако ушло: <strong>0 байт</strong></div>
         </div>
       </div>
@@ -130,7 +130,7 @@
         document.getElementById('outputText').value = sanitized;
         document.getElementById("cntOrg").textContent = (vault.stats.company || 0) + (vault.stats.person || 0); document.getElementById("cntId").textContent = vault.stats.id;
         document.getElementById('cntBank').textContent = vault.stats.iban;
-        document.getElementById('cntMoney').textContent = vault.stats.amount;
+        document.getElementById("cntMoney").textContent = vault.stats.amount; document.getElementById("cntDocDate").textContent = (vault.stats.doc || 0) + (vault.stats.date || 0);
 
         const optIn = document.getElementById('optInTelemetry').checked;
         lastEnvelope = createZeroLeakageEnvelope({
@@ -185,7 +185,7 @@
       document.getElementById('outputText').value = '';
       document.getElementById("cntOrg").textContent = "0"; document.getElementById("cntId").textContent = "0";
       document.getElementById('cntBank').textContent = '0';
-      document.getElementById('cntMoney').textContent = '0';
+      document.getElementById("cntMoney").textContent = "0"; document.getElementById("cntDocDate").textContent = "0";
     });
 
     document.getElementById('btnPreviewFp').addEventListener('click', () => {
