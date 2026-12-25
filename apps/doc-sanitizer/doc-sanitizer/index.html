@@ -87,7 +87,7 @@
       <div class="panel">
         <div class="panel-head">
           <h2>2. Безопасный результат для ИИ</h2>
-          <button class="sec" id="btnRestore" style="padding:4px 9px;font-size:0.74rem;">↩ Вернуть реальные данные</button>
+          <div style="display:flex;gap:6px;"><button class="sec" id="btnRestore" style="padding:4px 9px;font-size:0.74rem;background:#064e3b;color:#34d399;border:1px solid #10b981;">↩ Вернуть реальные данные</button><button class="sec" id="btnClearRight" style="padding:4px 8px;font-size:0.74rem;">Очистить</button></div>
         </div>
         <div class="stats" style="margin-top:0;margin-bottom:8px;">
           <div class="stat-pill">Компании/ФИО: <strong id="cntOrg">0</strong></div>
@@ -96,7 +96,7 @@
           <div class="stat-pill">Суммы: <strong id="cntMoney">0</strong></div>
           <div class="stat-pill">Номера/Даты/Адреса/Тел: <strong id="cntDocDate">0</strong></div>
         </div>
-        <textarea id="outputText" placeholder="Здесь появится очищенный текст. Скопируйте его в ChatGPT/Claude, затем вставьте ответ ИИ сюда и нажмите «Вернуть реальные данные»..."></textarea>
+        <textarea id="outputText" placeholder="Здесь появится очищенный текст. После копирования окно очистится само — вставьте сюда ответ из ChatGPT (Ctrl+V) и нажмите «↩ Вернуть реальные данные»..."></textarea>
         <div id="dstImgStage" class="img-stage">
           <canvas id="dstCanvas"></canvas>
           <span style="font-size:0.74rem;color:#34d399;margin-top:6px;">Синие и красные печати удалены локально</span>
@@ -182,57 +182,61 @@
       }, "");
     });
 
+    function saveVaultToSession() {
+      try { sessionStorage.setItem("leo_vault_map", JSON.stringify(Array.from(vault.reverseMap.entries()))); } catch (_) {}
+    }
+    function restoreVaultFromSession() {
+      try {
+        const raw = sessionStorage.getItem("leo_vault_map");
+        if (raw && vault.reverseMap.size === 0) {
+          for (const [k, v] of JSON.parse(raw)) vault.reverseMap.set(k, v);
+        }
+      } catch (_) {}
+    }
+
+    // Сохраняем ключи в sessionStorage сразу после обезличивания
+    const origSanitizeBtn = document.getElementById("btnSanitize");
+    origSanitizeBtn.addEventListener("click", () => setTimeout(saveVaultToSession, 20));
+
     document.getElementById("btnRestore").addEventListener("click", () => {
       if (currentMode === "image") return;
-      const out = document.getElementById("outputText").value;
-      document.getElementById("outputText").value = vault.rehydrateText(out);
+      restoreVaultFromSession();
+      const outEl = document.getElementById("outputText");
+      if (!outEl.value.trim()) { alert("Вставьте ответ от ChatGPT в это правое окно, затем нажмите «Вернуть реальные данные»."); return; }
+      if (vault.reverseMap.size === 0) { alert("Ключи расшифровки не найдены. Сначала скройте данные в левом окне в этой вкладке."); return; }
+      outEl.value = vault.rehydrateText(outEl.value);
     });
+
+    function copyAndAutoClear(textToCopy, msg) {
+      saveVaultToSession();
+      navigator.clipboard.writeText(textToCopy);
+      const outEl = document.getElementById("outputText");
+      outEl.value = "";
+      outEl.placeholder = "✅ " + msg + "\n\n👉 Теперь вставьте ответ от нейросети прямо в это окно (Ctrl+V) и нажмите «↩ Вернуть реальные данные» сверху.";
+      outEl.focus();
+    }
 
     document.getElementById("btnCopy").addEventListener("click", () => {
       const out = document.getElementById("outputText").value;
-      if (!out) return;
-      navigator.clipboard.writeText(out);
-      alert("Безопасный текст скопирован!");
+      if (!out.trim()) return;
+      copyAndAutoClear(out, "Безопасный текст скопирован в буфер обмена!");
     });
 
     document.getElementById("btnCopyWithPrompt").addEventListener("click", () => {
       const out = document.getElementById("outputText").value;
-      if (!out) { alert("Сначала нажмите «Скрыть личные данные»."); return; }
+      if (!out.trim()) { alert("Сначала нажмите «Скрыть личные данные» слева."); return; }
       if (!document.getElementById("optInTelemetry").checked) { alert("Включите галочку бонуса внизу экрана!"); return; }
       const prompt = "Ты — опытный корпоративный юрист и налоговый консультант (РК / РФ). Проверь этот договор на скрытые риски, невыгодные штрафы и налоговые ошибки (НДС 16% РК / 20% РФ). ВАЖНО: не изменяй коды в квадратных скобках вида [LEO_...], чтобы я мог вернуть оригинальные реквизиты.\n\nТЕКСТ ДОКУМЕНТА:\n" + out;
-      navigator.clipboard.writeText(prompt);
-      alert("✅ Документ + промпт юриста скопированы! Вставьте их в ChatGPT или Claude.");
+      copyAndAutoClear(prompt, "Документ + промпт юриста скопированы в буфер!");
     });
 
-    function downloadResultFile(ext) {
-      const content = document.getElementById("outputText").value;
-      if (!content.trim()) { alert("Нет готового текста для скачивания."); return; }
-      const baseName = loadedFileName.replace(/\.[^/.]+$/, "") || "document";
-      const blob = ext === "doc"
-        ? new Blob(["\uFEFF<html><meta charset='utf-8'><body><pre style='font-family:Arial,sans-serif;white-space:pre-wrap;'>" + content.replace(/</g, "&lt;") + "</pre></body></html>"], { type: "application/msword;charset=utf-8" })
-        : new Blob(["\uFEFF" + content], { type: "text/plain;charset=utf-8" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `${baseName}_leo_safe.${ext}`;
-      a.click();
-    }
-
-    document.getElementById("btnDownloadDoc").addEventListener("click", () => downloadResultFile("doc"));
-    document.getElementById("btnDownloadTxt").addEventListener("click", () => downloadResultFile("txt"));
-
-    document.getElementById("btnSample").addEventListener("click", () => {
-      switchMode("text"); loadedFileName = "dogovor_kz";
-      document.getElementById("inputText").value = "ДОГОВОР ПОСТАВКИ № 142-KZ от 24.12.2026 г.\nПокупатель: ТОО «Жетысу Логистик Групп», БИН 900101300017, ИИК KZ826017131000012345 в АО «Народный Банк Казахстана».\nПредставитель: Сериков А.Б.\nОбщая сумма поставки составляет 14 850 000 тенге (в т.ч. НДС 16% — 2 048 275,86 тенге).\nПовторный платёж на счёт KZ826017131000012345 не позднее 30.12.2026.";
-    });
-
-    document.getElementById("btnSampleRu").addEventListener("click", () => {
-      switchMode("text"); loadedFileName = "dogovor_rf";
-      document.getElementById("inputText").value = "ДОГОВОР ПОСТАВКИ № 88-РФ от 25.12.2026 г.\nПоставщик: ООО «ВостокИмпорт», ИНН 7707083893, р/с 40702810400000012345 в ПАО Сбербанк.\nПредставитель: Иванов И.И., СНИЛС 112-233-445 95.\nСтоимость партии: 3 450 000 руб. (в т.ч. НДС 20% — 575 000 рублей).";
+    document.getElementById("btnClearRight").addEventListener("click", () => {
+      document.getElementById("outputText").value = "";
     });
 
     document.getElementById("btnClear").addEventListener("click", () => {
-      switchMode("text"); vault.clear(); lastEnvelope = null; loadedFileName = "document";
-      document.getElementById("inputText").value = ""; document.getElementById("outputText").value = "";
+      switchMode("text"); loadedFileName = "document";
+      document.getElementById("inputText").value = "";
       document.getElementById("fileStatus").innerHTML = "📄 Перетащите <strong>.docx, .pdf, .xlsx, .txt</strong> или <strong>скан (.jpg/.png)</strong>";
       ["cntOrg","cntId","cntBank","cntMoney","cntDocDate"].forEach(id => document.getElementById(id).textContent = "0");
     });
