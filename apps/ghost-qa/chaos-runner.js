@@ -168,15 +168,14 @@ export async function runChaosAudit({
   html = '',
   storageSnapshot = {},
   timeoutMs = 12000,
-  timeoutMs = 12000,
   optIn = false
 }) {
   const startedAt = Date.now();
-  const guardedCrashFn = (seq) => {
+  const guardedFn = (seq) => {
     if (Date.now() - startedAt > timeoutMs) return false;
     return Boolean(testCrashFn(seq));
   };
-  const crashed = guardedCrashFn(steps);
+  const crashed = guardedFn(steps);
   const minimalSteps = crashed ? minimizeCrashSteps(steps, guardedFn) : [];
   const playwrightCode = crashed ? generatePlaywrightSpec(minimalSteps) : '';
 
