@@ -112,7 +112,7 @@ export function evaluatePolicyCompliance(policyInput, { steps = [], pageScore = 
   };
 }
 
-export function minimizeCrashSteps(steps, guardedFn) {
+export function minimizeCrashSteps(steps, testCrashFn) {
   let current = [...steps];
   let n = 2;
 
@@ -175,6 +175,7 @@ export async function runChaosAudit({
     if (Date.now() - startedAt > timeoutMs) return false;
     return Boolean(testCrashFn(seq));
   };
+
   const crashed = guardedFn(steps);
   const minimalSteps = crashed ? minimizeCrashSteps(steps, guardedFn) : [];
   const playwrightCode = crashed ? generatePlaywrightSpec(minimalSteps) : '';
