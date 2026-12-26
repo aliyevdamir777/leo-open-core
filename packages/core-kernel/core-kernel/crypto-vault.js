@@ -1,4 +1,4 @@
-import { isValidKzIinBin, isValidRuInn, isValidRuSnils, isValidRuBankAccount } from "./validators.js";
+import { isValidKzIinBin, isValidRuInn, isValidRuSnils, isValidRuBankAccount, isValidKzIban, isValidCardNumber } from "./validators.js";
 
 const OPF_STOP_WORDS = new Set(["тоо","жшс","ип","ао","ак","оао","ооо","зао","пао","кх","llp","ltd","inc","corp","co","jsc","plc"]);
 
@@ -43,7 +43,7 @@ export class LeoSessionVault {
   }
 
   sanitizeText(text) {
-    let out = String(text || "");
+    let out = String(text || "").replace(/[\u200B-\u200F\u202A-\u202E\uFEFF]/g, "");
 
     // 1. Номера договоров и удостоверений (даты оставляем открытыми для анализа сроков в LLM)
     out = out.replace(/(?:№|#)\s*[A-Za-zА-Яа-яЁё0-9\-/]{1,25}/g, m => this.tokenizeEntity(m, "LEO_DOC_NUM", "doc"));
@@ -65,14 +65,17 @@ export class LeoSessionVault {
     out = out.replace(fioFullRx, m => this.tokenizeEntity(m, "LEO_PERSON", "person"));
     const fioShortRx = /(?<![а-яёәғқңөұүһіА-ЯЁӘҒҚҢӨҰҮҺІ])[А-ЯЁӘҒҚҢӨҰҮҺІ][а-яёәғқңөұүһі]{2,25}\s+[А-ЯЁӘҒҚҢӨҰҮҺІ]\.\s*[А-ЯЁӘҒҚҢӨҰҮҺІ]\./g;
     out = out.replace(fioShortRx, m => this.tokenizeEntity(m, "LEO_PERSON", "person"));
+    const fioInitialsFirstRx = /(?<![а-яёәғқңөұүһіА-ЯЁӘҒҚҢӨҰҮҺІ])[А-ЯЁӘҒҚҢӨҰҮҺІ]\.\s*[А-ЯЁӘҒҚҢӨҰҮҺІ]\.\s*[А-ЯЁӘҒҚҢӨҰҮҺІ][а-яёәғқңөұүһі]{2,25}(?![а-яёәғқңөұүһіА-ЯЁӘҒҚҢӨҰҮҺІ])/g;
+    out = out.replace(fioInitialsFirstRx, m => this.tokenizeEntity(m, "LEO_PERSON", "person"));
 
     // 6. Контекстная страховка для ИИН/БИН/ИНН с явной меткой (даже если контрольная цифра тестовая)
     out = out.replace(/(ИИН|БИН|ИНН)\s*[:№\-]?\s*(\d{10,12})\b/gi, (m, label, num) => `${label} ${this.tokenizeEntity(num, "LEO_TAX_ID", "id")}`);
 
     // 7. Банковские счета, СНИЛС, ИИН/БИН/ИНН без метки (по контрольной сумме) и суммы
-    out = out.replace(/\bKZ\d{2}[A-Z0-9]{16}\b/g, m => this.tokenizeEntity(m, "LEO_IBAN", "iban"));
+    out = out.replace(/\bKZ\d{2}(?:[\s\-]?[A-Z0-9]{4}){4}\b/g, m => isValidKzIban(m) ? this.tokenizeEntity(m, "LEO_IBAN", "iban", m.replace(/\s+/g, "")) : m);
+    out = out.replace(/\b(?:\d{4}[\s\-]?){3}\d{4}\b/g, m => isValidCardNumber(m) ? this.tokenizeEntity(m, "LEO_CARD", "iban", m.replace(/\D/g, "")) : m);
     out = out.replace(/\b\d{20}\b/g, m => isValidRuBankAccount(m) ? this.tokenizeEntity(m, "LEO_BANK_ACC", "iban") : m);
-    out = out.replace(/\b\d{3}-\d{3}-\d{3}\s\d{2}\b/g, m => isValidRuSnils(m) ? this.tokenizeEntity(m, "LEO_SNILS", "id") : m);
+    out = out.replace(/\b\d{3}-\d{3}-\d{3}[\s-]\d{2}\b/g, m => isValidRuSnils(m) ? this.tokenizeEntity(m, "LEO_SNILS", "id") : m);
     out = out.replace(/\b\d{12}\b/g, m => isValidKzIinBin(m) ? this.tokenizeEntity(m, "LEO_KZ_ID", "id") : (isValidRuInn(m) ? this.tokenizeEntity(m, "LEO_RU_INN", "id") : m));
     out = out.replace(/\b\d{10}\b/g, m => isValidRuInn(m) ? this.tokenizeEntity(m, "LEO_RU_INN", "id") : m);
     out = out.replace(/(?<!\d)\d{1,3}(?:[\s\u00A0]\d{3})*(?:[.,]\d{1,2})?\s?(?:тенге|тг\.?|KZT|руб\.?|RUB|USD|CNY|EUR|\$|€|₽)(?![a-zA-Zа-яА-ЯёЁ0-9])/gi, m => this.tokenizeEntity(m, "LEO_AMOUNT", "amount"));

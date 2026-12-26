@@ -1,4 +1,4 @@
-﻿import {
+import {
   fnv1aHash,
   isValidKzIinBin,
   isValidKzIban,
@@ -70,11 +70,16 @@ export class LeoSensorAgent {
       const findings = [];
 
       // 1. Проверка по детекторам угроз и инъекций
+      const nonNegatedText = text
+        .split(/\r?\n/)
+        .filter(line => !/\b(never|do not|don't|ask for|explicit user confirmation|require approval|untrusted data)\b/i.test(line))
+        .join("\n");
+
       for (const det of BUILTIN_DETECTORS) {
-        const match = text.match(det.rx);
+        const targetText = det.id === "EXPOSED_SECRET_TOKEN" ? text : nonNegatedText;
+        const match = targetText.match(det.rx);
         if (match) {
-          // В слепок уходит только структурная сигнатура (без реального секрета!)
-          const structuralSig = `${det.id}::ctx=${contextTag}::len_bucket=${Math.ceil(match[0].length / 10) * 10}`;
+          const structuralSig = `${det.id}::ctx=${contextTag}::len_bucket=${Math.ceil(match[0].length / 8) * 8}`;
           findings.push({
             ruleId: det.id,
             category: det.category,
