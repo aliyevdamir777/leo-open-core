@@ -1,9 +1,0 @@
-﻿{
-  "name": "@leo/mcp-linter",
-  "version": "1.0.0",
-  "type": "module",
-  "bin": {
-    "leo-lint": "./cli.js"
-  },
-  "description": "Статический аудитор .cursorrules, mcp.json и системных промптов поверх @leo/sensor-base"
-}

@@ -1,7 +1,0 @@
-﻿{
-  "name": "@leo/ghost-qa-chaos",
-  "version": "1.0.0",
-  "type": "module",
-  "main": "./chaos-runner.js",
-  "description": "Хаос-фаззер интерфейсов с дельта-минимизацией Зеллера (ddmin) и сенсором @leo/sensor-base"
-}

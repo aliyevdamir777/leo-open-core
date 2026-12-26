@@ -1,6 +1,0 @@
-﻿{
-  "name": "@leo/sensor-base",
-  "version": "1.0.0",
-  "type": "module",
-  "main": "./sensor-agent.js"
-}

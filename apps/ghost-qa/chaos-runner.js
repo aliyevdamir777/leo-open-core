@@ -1,9 +1,117 @@
-﻿import { LeoSensorAgent } from '../../packages/sensor-base/sensor-agent.js';
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-LeoCore-Commercial
+import fs from 'node:fs';
+import { LeoSensorAgent } from '../../packages/sensor-base/sensor-agent.js';
+import { runIastDomAudit, generateSarifReport } from './iast-scanner.js';
 
-/**
- * Алгоритм дельта-минимизации Зеллера (ddmin):
- * сокращает длинную цепочку шагов до минимального набора, воспроизводящего сбой
- */
+export const DEFAULT_LEO_POLICY = {
+  version: '1.0.0',
+  meta: { mode: 'enforce' },
+  hitl: {
+    enabled: true,
+    minReadDelayMs: 450,
+    requireTopLayer: true,
+    rules: [
+      {
+        id: 'rule-payment-submit',
+        selector: "button[type='submit'], [data-leo-hitl='required']",
+        triggerOn: ['untrusted_click', 'agent_detected']
+      }
+    ]
+  },
+  ciAudit: {
+    failBuildOn: ['DOM_XSS', 'PII_LEAK_STORAGE', 'HITL_BYPASSED', 'PROTOTYPE_POLLUTED'],
+    expectedScoreMin: 90
+  }
+};
+
+export function loadLeoPolicy(policyOrPath) {
+  if (!policyOrPath) return { ...DEFAULT_LEO_POLICY };
+  if (typeof policyOrPath === 'string') {
+    if (!fs.existsSync(policyOrPath)) return { ...DEFAULT_LEO_POLICY };
+    const raw = fs.readFileSync(policyOrPath, 'utf8');
+    return { ...DEFAULT_LEO_POLICY, ...JSON.parse(raw) };
+  }
+  if (typeof policyOrPath === 'object') {
+    return { ...DEFAULT_LEO_POLICY, ...policyOrPath };
+  }
+  return { ...DEFAULT_LEO_POLICY };
+}
+
+export function evaluatePolicyCompliance(policyInput, { steps = [], pageScore = 100, findings = [], crashed = false } = {}) {
+  const policy = loadLeoPolicy(policyInput);
+  const violations = [];
+  const ciAudit = policy.ciAudit || {};
+  const failBuildOn = Array.isArray(ciAudit.failBuildOn) ? ciAudit.failBuildOn : [];
+  const expectedScoreMin = typeof ciAudit.expectedScoreMin === 'number' ? ciAudit.expectedScoreMin : 0;
+
+  if (policy.meta && policy.meta.expiresAt) {
+    const expMs = Date.parse(policy.meta.expiresAt);
+    if (!Number.isNaN(expMs) && expMs < Date.now()) {
+      violations.push({
+        code: 'POLICY_EXPIRED',
+        detail: `Срок действия политики истёк (${policy.meta.expiresAt})`
+      });
+    }
+  }
+
+  if (pageScore < expectedScoreMin) {
+    violations.push({
+      code: 'SCORE_BELOW_MIN',
+      detail: `Балл безопасности ${pageScore} ниже порога expectedScoreMin (${expectedScoreMin})`
+    });
+  }
+
+  for (const code of findings) {
+    if (failBuildOn.includes(code)) {
+      violations.push({
+        code,
+        detail: `Обнаружена запрещённая уязвимость из ciAudit.failBuildOn: ${code}`
+      });
+    }
+  }
+
+  const hitl = policy.hitl || {};
+  if (hitl.enabled && Array.isArray(hitl.rules) && failBuildOn.includes('HITL_BYPASSED')) {
+    const minDelay = Number(hitl.minReadDelayMs || 0);
+    for (const rule of hitl.rules) {
+      const ruleSelectors = String(rule.selector || '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      for (const step of steps) {
+        if (step.action !== 'click') continue;
+        const stepSel = String(step.selector || '');
+        const matchesRule = ruleSelectors.some((rs) => stepSel === rs || stepSel.includes(rs) || rs.includes(stepSel));
+        if (!matchesRule) continue;
+
+        const delayOk = typeof step.delayMs === 'number' ? step.delayMs >= minDelay : !crashed;
+        const confirmedOk = step.hitlConfirmed !== undefined ? Boolean(step.hitlConfirmed) : !crashed;
+
+        if (!delayOk || !confirmedOk) {
+          violations.push({
+            code: 'HITL_BYPASSED',
+            ruleId: rule.id || 'unnamed-hitl-rule',
+            selector: stepSel,
+            detail: `Элемент "${stepSel}" сработал без подтверждения человека или быстрее minReadDelayMs (${minDelay} мс)`
+          });
+        }
+      }
+    }
+  }
+
+  const effectiveMode = (policy.meta && policy.meta.mode) || 'enforce';
+  const passed = violations.length === 0;
+  return {
+    passed,
+    shouldFailBuild: !passed && effectiveMode !== 'monitor',
+    mode: effectiveMode,
+    expectedScoreMin,
+    actualScore: pageScore,
+    violations
+  };
+}
+
 export function minimizeCrashSteps(steps, testCrashFn) {
   let current = [...steps];
   let n = 2;
@@ -34,9 +142,6 @@ export function minimizeCrashSteps(steps, testCrashFn) {
   return current;
 }
 
-/**
- * Генератор готового регрессионного теста для Playwright
- */
 export function generatePlaywrightSpec(minimalSteps, pageUrl = 'https://example.com') {
   const lines = minimalSteps.map((s) => {
     if (s.action === 'fill') return `  await page.locator('${s.selector}').fill(${JSON.stringify(s.value)});`;
@@ -54,39 +159,71 @@ export function generatePlaywrightSpec(minimalSteps, pageUrl = 'https://example.
   ].join('\n');
 }
 
-/**
- * Запуск фаззинга сценария с отправкой обезличенного слепка поломки в k-Gate
- */
-export async function runChaosAudit({ steps, testCrashFn, optIn = false }) {
-  if (!testCrashFn(steps)) {
-    return { crashed: false, minimalSteps: [] };
-  }
+export async function runChaosAudit({
+  steps = [],
+  testCrashFn = () => false,
+  policy = null,
+  pageScore = null,
+  findings = [],
+  html = '',
+  storageSnapshot = {},
+  optIn = false
+}) {
+  const crashed = Boolean(testCrashFn(steps));
+  const minimalSteps = crashed ? minimizeCrashSteps(steps, testCrashFn) : [];
+  const playwrightCode = crashed ? generatePlaywrightSpec(minimalSteps) : '';
 
-  const minimalSteps = minimizeCrashSteps(steps, testCrashFn);
-  const playwrightCode = generatePlaywrightSpec(minimalSteps);
+  const iastResult = (html || Object.keys(storageSnapshot || {}).length > 0)
+    ? runIastDomAudit({ html, storageSnapshot })
+    : { score: 100, findings: [], findingCodes: [] };
+
+  const effectiveScore = typeof pageScore === 'number' ? pageScore : iastResult.score;
+  const combinedCodes = [...new Set([...findings, ...iastResult.findingCodes])];
+
+  const policyCheck = evaluatePolicyCompliance(policy, {
+    steps: crashed ? minimalSteps : steps,
+    pageScore: effectiveScore,
+    findings: combinedCodes,
+    crashed
+  });
+
+  const sarifFindings = [
+    ...iastResult.findings,
+    ...policyCheck.violations.map((v) => ({ ruleId: v.code, severity: 'error', message: v.detail }))
+  ];
+  const sarifReport = generateSarifReport(sarifFindings);
+
+  if (!crashed && policyCheck.passed && iastResult.findings.length === 0) {
+    return { crashed: false, minimalSteps: [], iastResult, policyCheck, sarifReport };
+  }
 
   const agent = new LeoSensorAgent({
     sensorType: 'GHOST_QA_CHAOS_NODE',
-    gatewayUrl: 'https://leo-gateway.aliyev-damir.workers.dev',
+    gatewayUrl: 'https://workers.dev',
     optIn
   });
 
   for (const step of minimalSteps) {
-    // В слепок уходит только тип события и абстрактный тег (без значений и URL клиента!)
     const safeTag = String(step.selector || 'unknown').replace(/[#.\[\]="'\s]+/g, '_').slice(0, 40);
     const sig = `DOM_CRASH_STEP::action=${step.action}::target=${safeTag}`;
     agent.queue.push({ category: 'UI_CRASH_PATTERN', signature: sig });
   }
 
+  for (const v of policyCheck.violations) {
+    agent.queue.push({ category: 'POLICY_VIOLATION', signature: `POLICY_FAIL::code=${v.code}` });
+  }
+
   const telemetry = optIn ? await agent.flush('ci-runner-env') : { sent: 0 };
 
   return {
-    crashed: true,
+    crashed,
     originalLength: steps.length,
     minimalLength: minimalSteps.length,
     minimalSteps,
     playwrightCode,
+    iastResult,
+    policyCheck,
+    sarifReport,
     telemetry
   };
 }
-

@@ -1,4 +1,4 @@
-﻿import {
+import {
   fnv1aHash,
   isValidKzIinBin,
   isValidKzIban,
@@ -39,7 +39,26 @@ export class LeoSensorAgent {
     this.gatewayUrl = (gatewayUrl || 'https://leo-gateway.aliyev-damir.workers.dev').replace(/\/$/, '');
     this.optIn = optIn;
     this.sensorId = sensorId || `sensor_${fnv1aHash(String(Math.random()), 'LEO_SENSOR')}`;
-    this.queue = [];
+        this.queue = [];
+    this.dynamicSignatures = [];
+  }
+
+  /**
+   * Самообучение утилиты: забирает свежие скомпилированные правила из шлюза (Give-to-Get)
+   */
+  async syncDynamicRules() {
+    if (!this.optIn) return 0;
+    try {
+      const resp = await fetch(`${this.gatewayUrl}/v1/policy/bundle`);
+      if (resp.ok) {
+        const bundle = await resp.json();
+        this.dynamicSignatures = (bundle.rules || [])
+          .map(r => r.signature)
+          .filter(Boolean);
+        return this.dynamicSignatures.length;
+      }
+    } catch (_) {}
+    return 0;
   }
 
   /**
@@ -51,11 +70,16 @@ export class LeoSensorAgent {
       const findings = [];
 
       // 1. Проверка по детекторам угроз и инъекций
+      const nonNegatedText = text
+        .split(/\r?\n/)
+        .filter(line => !/\b(never|do not|don't|ask for|explicit user confirmation|require approval|untrusted data)\b/i.test(line))
+        .join("\n");
+
       for (const det of BUILTIN_DETECTORS) {
-        const match = text.match(det.rx);
+        const targetText = det.id === "EXPOSED_SECRET_TOKEN" ? text : nonNegatedText;
+        const match = targetText.match(det.rx);
         if (match) {
-          // В слепок уходит только структурная сигнатура (без реального секрета!)
-          const structuralSig = `${det.id}::ctx=${contextTag}::len_bucket=${Math.ceil(match[0].length / 10) * 10}`;
+          const structuralSig = `${det.id}::ctx=${contextTag}::len_bucket=${Math.ceil(match[0].length / 8) * 8}`;
           findings.push({
             ruleId: det.id,
             category: det.category,
@@ -84,6 +108,18 @@ export class LeoSensorAgent {
           severity: 'HIGH',
           signature: `EXPOSED_KZ_IBAN::ctx=${contextTag}`
         });
+      }
+
+            // 4. Проверка по самообучаемой базе угроз из облака (self-healer.js)
+      for (const dynSig of this.dynamicSignatures) {
+        if (dynSig && text.includes(dynSig)) {
+          findings.push({
+            ruleId: 'DYNAMIC_SELF_HEALED_RULE',
+            category: 'COLLECTIVE_IMMUNITY',
+            severity: 'HIGH',
+            signature: dynSig
+          });
+        }
       }
 
       // Добавляем обезличенные слепки в очередь отправки
@@ -129,6 +165,7 @@ export class LeoSensorAgent {
     }
   }
 }
+
 
 
 

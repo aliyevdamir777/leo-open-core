@@ -1,4 +1,4 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   isValidKzIinBin,
@@ -52,4 +52,28 @@ test('Канонизация ОПФ компаний РК (кириллица и
     canonicalizeCompanyName('Zhetysu Logistic LLP'),
     canonicalizeCompanyName('Logistic Zhetysu')
   );
+});
+
+test("РФ 152-ФЗ: маскирование ИНН, СНИЛС, р/с РФ и рублей с Re-hydration", () => {
+  const vault = new LeoSessionVault("RU_TEST_2026");
+  const text = "ООО ВостокИмпорт ИНН 7707083893, СНИЛС 112-233-445 95, р/с 40702810400000012345 на сумму 3 450 000 руб.";
+  const clean = vault.sanitizeText(text);
+  assert.ok(!clean.includes("7707083893"));
+  assert.ok(!clean.includes("112-233-445 95"));
+  assert.ok(!clean.includes("40702810400000012345"));
+  assert.ok(!clean.includes("3 450 000 руб."));
+  assert.equal(vault.rehydrateText(clean), text);
+});
+test('ФИО кириллицей (полное ФИО, Фамилия И.О., И.О. Фамилия, казахские буквы)', () => {
+  const vault = new LeoSessionVault('FIO_SEED_2026');
+  const text = 'Арендодатель: Ахметов Серик Болатович, подписи: / С.Б. Ахметов / и / Е.В. Ким /, представитель Әбішев Ғ.Қ.';
+  const clean = vault.sanitizeText(text);
+  const check = assertZeroLeakage(clean, [
+    'Ахметов Серик Болатович',
+    'С.Б. Ахметов',
+    'Е.В. Ким',
+    'Әбішев Ғ.Қ.'
+  ]);
+  assert.equal(check.clean, true);
+  assert.equal(vault.rehydrateText(clean), text);
 });
