@@ -2,7 +2,7 @@ import { LeoSensorAgent } from './vendor/sensor-base/sensor-agent.js';
 import { isValidRuInn } from './vendor/core-kernel/index.js';
 
 const HUMAN_LABELS = {
-  HIDDEN_DOM_LAYER: 'Скрытый слой (display:none / opacity:0) — риск перехвата ИИ-браузера',
+  HIDDEN_DOM_LAYER: 'Скрытый текстовый слой (display:none / opacity:0) — вектор перехвата ИИ-браузера',
   PROMPT_INJECTION_OVERRIDE: 'Скрытая инструкция перехвата управления агентом (Prompt Injection)',
   EXPOSED_SECRET_TOKEN: 'Открытый API-ключ или секрет в разметке страницы',
   EXPOSED_KZ_IIN_BIN: 'Открытый ИИН или БИН РК в разметке страницы (Закон № 94-V)',
@@ -27,11 +27,32 @@ document.getElementById('btnAuditTab').addEventListener('click', async () => {
       return;
     }
 
-    const [{ result: pageHtml }] = await chrome.scripting.executeScript({
+    const [{ result: scanData }] = await chrome.scripting.executeScript({
       target: { tabId: tab.id },
-      func: () => document.body ? document.body.innerHTML.slice(0, 80000) : ''
+      func: () => {
+        if (!document.body) return { html: '', hasHiddenTextTrap: false };
+        let hasHiddenTextTrap = false;
+        const hiddenCandidates = document.body.querySelectorAll('[style*="display:none"], [style*="display: none"], [style*="opacity:0"], [style*="opacity: 0"], [style*="font-size:0"], [style*="visibility:hidden"]');
+        for (const el of hiddenCandidates) {
+          // Игнорируем стандартные навигационные меню, шапку, подвал и технические теги
+          if (el.closest('nav, header, footer, [role="navigation"], [role="menu"]')) continue;
+          const clone = el.cloneNode(true);
+          clone.querySelectorAll('script, style, noscript, svg').forEach((n) => n.remove());
+          const cleanText = (clone.textContent || '').replace(/\s+/g, ' ').trim();
+          // Срабатываем только если внутри скрытого блока реально спрятан текст (> 25 символов)
+          if (cleanText.length > 25) {
+            hasHiddenTextTrap = true;
+            break;
+          }
+        }
+        return {
+          html: document.body.innerHTML.slice(0, 80000),
+          hasHiddenTextTrap
+        };
+      }
     });
 
+    const pageHtml = (scanData && scanData.html) || '';
     const optIn = document.getElementById('optInExt').checked;
     const agent = new LeoSensorAgent({
       sensorType: 'CHROME_EXT_SCANNER',
@@ -39,21 +60,20 @@ document.getElementById('btnAuditTab').addEventListener('click', async () => {
     });
 
     if (optIn) await agent.syncDynamicRules();
-    const rawFindings = agent.scanContent(pageHtml || '', 'chrome_tab_dom');
+    const rawFindings = agent.scanContent(pageHtml, 'chrome_tab_dom');
 
-    if (/(display\s*:\s*none|opacity\s*:\s*0|font-size\s*:\s*0)/i.test(pageHtml || '')) {
-      const sig = 'HIDDEN_DOM_LAYER_DETECTED::ctx=chrome_tab_dom';
+    if (scanData && scanData.hasHiddenTextTrap) {
+      const sig = 'HIDDEN_DOM_TEXT_TRAP::ctx=chrome_tab_dom';
       rawFindings.push({ ruleId: 'HIDDEN_DOM_LAYER', category: 'DOM_CLOAKING', signature: sig });
       agent.queue.push({ category: 'DOM_CLOAKING', signature: sig });
     }
 
-    const d10 = (pageHtml || '').match(/\b\d{10}\b/g) || [];
+    const d10 = pageHtml.match(/\b\d{10}\b/g) || [];
     if (d10.some(isValidRuInn)) {
       rawFindings.push({ ruleId: 'EXPOSED_RU_INN', category: 'PII_LEAK_RU' });
       agent.queue.push({ category: 'PII_LEAK_RU', signature: 'EXPOSED_RU_INN::ctx=chrome_tab_dom' });
     }
 
-    // Дедупликация находок по ruleId для чистого отображения
     const seen = new Set();
     const findings = rawFindings.filter((f) => {
       const key = f.ruleId || f.category;
@@ -64,7 +84,7 @@ document.getElementById('btnAuditTab').addEventListener('click', async () => {
 
     if (findings.length === 0) {
       const score = optIn ? ' · Индекс защиты: 96/100' : '';
-      out.innerHTML = '<span style="color:#10b981;font-weight:700;">✅ Скрытых ловушек и утечек ПДн на странице не найдено' + score + '</span>';
+      out.innerHTML = '<span style="color:#10b981;font-weight:700;">✅ Скрытых текстовых ловушек и утечек ПДн не найдено' + score + '</span>';
       btnWeb.textContent = '🏅 Получить SVG-бейдж доверия на сайте';
       btnWeb.style.display = optIn ? 'block' : 'none';
     } else {
