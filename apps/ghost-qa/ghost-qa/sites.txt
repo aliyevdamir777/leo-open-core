@@ -1,0 +1,3 @@
+# Список публичных страниц или локальных HTML-шаблонов для пассивного Safe-Mode аудита
+https://leocore.kz
+https://leocore.kz

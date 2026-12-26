@@ -1,0 +1,32 @@
+[
+  {
+    "target": "https://leocore.kz",
+    "timestamp": "2026-12-26T04:21:33.932Z",
+    "safeMode": true,
+    "beforeScore": 90,
+    "afterLeoScore": 100,
+    "findings": [
+      {
+        "code": "EXPOSED_TAX_ID_PATTERN",
+        "severity": "MEDIUM",
+        "count": 2,
+        "title": "Потенциально открытые ИИН/БИН/ИНН в исходном коде страницы"
+      }
+    ]
+  },
+  {
+    "target": "https://leocore.kz",
+    "timestamp": "2026-12-26T04:21:34.005Z",
+    "safeMode": true,
+    "beforeScore": 90,
+    "afterLeoScore": 100,
+    "findings": [
+      {
+        "code": "EXPOSED_TAX_ID_PATTERN",
+        "severity": "MEDIUM",
+        "count": 2,
+        "title": "Потенциально открытые ИИН/БИН/ИНН в исходном коде страницы"
+      }
+    ]
+  }
+]
