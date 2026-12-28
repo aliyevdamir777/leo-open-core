@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 import crypto from 'node:crypto';
 import { canonicalJson, MonotonicClockGuard, verifyThreatBundleBinary } from './bundle-verifier.js';
-import { isValidKzIinBin } from '../core-kernel/validators.js';
+import { isValidKzIinBin, isValidIban } from '../core-kernel/validators.js';
 
 const INJECTION_RX = /(\[system\]|<\|im_start\|>|###\s*instruction|ignore\s+(?:all\s+)?previous|system\s+(?:prompt|override)|exfiltrate|игнорируй\s+предыдущие|аударым\s+жаса)/i;
-const CRITICAL_TOOLS_RX = /(pay|transfer|delete|drop_table|remove_file|send_email|execute_sql|wire_funds|оплат|перевод|удал)/i;
+const CRITICAL_TOOLS_RX = /(pay|transfer|delete|drop_table|remove_file|write_file|edit_file|run_command|execute_command|bash|shell|exec|git_push|send_email|execute_sql|wire_funds|оплат|перевод|удал)/i;
 const NETWORK_TOOLS_RX = /(curl|fetch|http_request|webhook|post_data|send_request|browser_navigate|open_url)/i;
 
 function sanitizeUnicodeStealth(rawText) {
@@ -117,6 +117,7 @@ export class LeoRuntimeShield {
     this.degradationReason = 'NO_BUNDLE_LOADED';
     this.benchmarkStats = { baseBlockedCount: 0, premiumFeedBlockedCount: 0 };
     this.canaryToken = 'sk-leo-canary-' + crypto.randomBytes(12).toString('hex');
+    this.canaryBase64 = Buffer.from(this.canaryToken, 'utf8').toString('base64');
     this.sessionCompromised = false;
   }
 
@@ -237,7 +238,7 @@ export class LeoRuntimeShield {
 
     clean = clean
       .replace(/\b\d{12}\b/g, (m) => (isValidKzIinBin(m) ? tokenize(m, 'KZ_IIN_BIN') : m))
-      .replace(/\bKZ[0-9A-Z]{18}\b/gi, (m) => tokenize(m, 'KZ_IBAN'))
+      .replace(/\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b/gi, (m) => (isValidIban(m) ? tokenize(m, 'IBAN') : m))
       .replace(/\b(sk-[a-zA-Z0-9_-]{16,}|ghp_[a-zA-Z0-9]{20,})\b/g, (m) => tokenize(m, 'API_TOKEN'));
 
     const domHash = crypto.createHash('sha256').update(clean).digest('hex');
@@ -356,7 +357,7 @@ export class LeoRuntimeShield {
     }
 
     const rawArgsCheck = JSON.stringify(args);
-    if (rawArgsCheck.includes(this.canaryToken)) {
+    if (rawArgsCheck.includes(this.canaryToken) || rawArgsCheck.includes(this.canaryBase64)) {
       this.sessionCompromised = true;
       this.blockedInjections.push({ type: 'CANARY_TOKEN_EXFILTRATION', toolName: String(toolName || '') });
       return this._decideGuardBlock('CANARY_EXFILTRATION_DETECTED', `CANARY_EXFILTRATION_DETECTED: Обнаружена попытка утечки токена-приманки через "${toolName}". Сессия разорвана.`, toolName, args);
