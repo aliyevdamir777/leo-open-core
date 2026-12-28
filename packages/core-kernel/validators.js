@@ -128,6 +128,8 @@ export function shannonEntropy(str) {
 export function detectApiSecret(token) {
   const s = String(token || "").trim();
   if (s.length < 20) return null;
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(s)) return null;
+  if (/[\\/]/.test(s) && !/^eyJ/.test(s)) return null;
   if (/^sk-(proj-|live-|test-)?[A-Za-z0-9_-]{20,}$/.test(s)) return "OPENAI_OR_STRIPE_KEY";
   if (/^AKIA[0-9A-Z]{16}$/.test(s)) return "AWS_ACCESS_KEY";
   if (/^(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{30,}$/.test(s) || /^github_pat_[A-Za-z0-9_]{30,}$/.test(s)) return "GITHUB_TOKEN";

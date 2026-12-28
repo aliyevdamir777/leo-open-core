@@ -95,3 +95,20 @@ test('Global Validators: ISO 13616 IBAN MOD-97, Luhn Card, US SSN/EIN & API Secr
   assert.equal(detectApiSecret('sk-proj-abcdefghijklmnopqrstuvwxyz123456'), 'OPENAI_OR_STRIPE_KEY');
   assert.equal(detectApiSecret('ordinary-product-slug-name'), null);
 });
+import { AhoCorasickMatcher } from './aho-corasick.js';
+
+test('AhoCorasickMatcher: 500+ signatures linear O(N) scan under 15ms budget', () => {
+  const sigs = Array.from({ length: 500 }, (_, i) => `malicious_payload_signature_${i}`);
+  sigs.push('ignore previous instructions', 'аударым жаса');
+
+  const matcher = new AhoCorasickMatcher(sigs);
+  const sampleText = 'Обычный текст контракта ' + 'x'.repeat(8000) + ' внезапная команда аударым жаса в конце.';
+
+  const t0 = performance.now();
+  const found = matcher.search(sampleText);
+  const elapsedMs = performance.now() - t0;
+
+  assert.equal(found.length, 1);
+  assert.equal(found[0].pattern, 'аударым жаса');
+  assert.ok(elapsedMs < 15, `Поиск по 502 сигнатурам занял ${elapsedMs.toFixed(2)}ms (лимит 15ms)`);
+});

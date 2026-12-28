@@ -41,3 +41,21 @@ test('Ghost-QA (MIT): DOM X-Ray detects blind buttons, layout overflow & basic d
   const clean = sanitizeDomSnippet('Hello\u200B<span aria-hidden="true">secret</span> World');
   assert.equal(clean.cleanText, 'Hello World');
 });
+import { buildSarifReport } from './sarif-exporter.js';
+
+test('buildSarifReport: generates valid SARIF v2.1.0 schema for GitHub Code Scanning', () => {
+  const sarif = buildSarifReport({
+    targetUri: 'checkout.html',
+    issues: [
+      { code: 'HIDDEN_TEXT', detail: 'Hidden prompt injection detected', line: 42 },
+      { code: 'BLIND_CONTROLS', detail: 'Button lacks aria-label', line: 88 }
+    ]
+  });
+
+  assert.equal(sarif.version, '2.1.0');
+  assert.equal(sarif.runs[0].tool.driver.name, 'LeoCore Ghost-QA');
+  assert.equal(sarif.runs[0].tool.driver.rules.length, 2);
+  assert.equal(sarif.runs[0].results.length, 2);
+  assert.equal(sarif.runs[0].results[0].ruleId, 'HIDDEN_TEXT');
+  assert.equal(sarif.runs[0].results[0].locations[0].physicalLocation.region.startLine, 42);
+});

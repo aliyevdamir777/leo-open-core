@@ -9,25 +9,29 @@
   <script src="./vendor/mammoth.browser.min.js"></script>
   <script src="./vendor/xlsx.full.min.js"></script>
   <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --panel-alt: #162033;
-      --border: #334155;
+        :root {
+      --bg: #090a0f;
+      --card: #11131a;
+      --panel-alt: #171a24;
+      --input-bg: #07080c;
+      --border: #222634;
+      --border-hover: #353b50;
       --text: #f1f5f9;
       --muted: #94a3b8;
-      --accent: #3b82f6;
-      --accent-hover: #2563eb;
+      --accent: #10b981;
+      --accent-hover: #059669;
       --ok: #10b981;
       --ok-hover: #059669;
-      --blue: #3b82f6;
+      --blue: #10b981;
+      --warn: #f59e0b;
+      --err: #f43f5e;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       background: var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased;
       font-size: 14px;
       line-height: 1.45;
       padding: 16px;
@@ -176,18 +180,24 @@
       gap: 10px;
       flex-wrap: wrap;
     }
+      nav a[href*="docs.leocore.kz"] {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: #34d399;
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
   <div class="container">
             <nav>
     <span style="color:#94a3b8;font-weight:700;margin-right:6px;">Экосистема Leo:</span>
-    <a href="https://docs.leocore.kz" style="color:#38bdf8;">Очиститель договоров (РК/РФ)</a>
+    <a href="https://docs.leocore.kz" style="color:#34d399;">Очиститель договоров (РК/РФ)</a>
     <a href="https://mcp.leocore.kz" style="color:#fbbf24;">Проверка ИИ-агентов (MCP)</a>
     <a href="https://scanner.leocore.kz" style="color:#a78bfa;">Защита сайтов (Scanner)</a>
     <a href="https://logs.leocore.kz" style="color:#2dd4bf;">Очистка логов (Logs)</a>
     <a href="https://ved.leocore.kz" style="color:#34d399;">ВЭД-терминал (KEDEN)</a>
-    <a href="https://t.me/Leocoreadmin" target="_blank" style="color:#38bdf8;margin-left:auto;border:1px solid #1e3a8a;background:#0f172a;">💬 @Leocoreadmin</a>
+    <a href="https://t.me/Leocoreadmin" target="_blank" style="color:#34d399;margin-left:auto;border:1px solid #064e3b;background:#07080c;">💬 @Leocoreadmin</a>
     <a href="https://github.com/aliyevdamir777/leo-open-core" target="_blank" style="color:#94a3b8;">GitHub</a>
   </nav>
     <div class="top-bar">
@@ -198,9 +208,9 @@
       <div class="badges">
         <span class="badge">🔒 0 байт уходит на сервер</span>
 <span class="badge">🇰🇿 🇷🇺 РК и РФ (152-ФЗ)</span>
-        <div style="display:inline-flex;border:1px solid #334155;border-radius:6px;overflow:hidden;">
-          <button type="button" id="langRu" style="padding:3px 8px;font-size:0.75rem;border-radius:0;background:#38bdf8;color:#0f172a;">RU</button>
-          <button type="button" id="langEn" style="padding:3px 8px;font-size:0.75rem;border-radius:0;background:#1e293b;color:#94a3b8;">EN</button>
+        <div style="display:inline-flex;border:1px solid #222634;border-radius:6px;overflow:hidden;">
+          <button type="button" id="langRu" style="padding:3px 8px;font-size:0.75rem;border-radius:0;background:#34d399;color:#07080c;">RU</button>
+          <button type="button" id="langEn" style="padding:3px 8px;font-size:0.75rem;border-radius:0;background:#11131a;color:#94a3b8;">EN</button>
         </div>
       </div>
     </div>
@@ -217,7 +227,7 @@
         </div>
         <div id="dropZone" class="drop-strip">
           <span id="fileStatus" style="color:var(--muted);">📄 Перетащите файл <strong>.docx, .pdf, .xlsx, .csv, .txt</strong></span>
-          <label style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;padding:4px 9px;border-radius:5px;cursor:pointer;font-weight:600;white-space:nowrap;">
+          <label style="background:#11131a;color:#34d399;border:1px solid #34d399;padding:4px 9px;border-radius:5px;cursor:pointer;font-weight:600;white-space:nowrap;">
             Выбрать файл
             <input type="file" id="universalFileInput" accept=".docx,.pdf,.xlsx,.xls,.csv,.txt" style="display:none;" />
           </label>
@@ -265,7 +275,7 @@
     const P = ".pages.dev";
     const _topNav = document.getElementById("topNav"); if (_topNav) _topNav.innerHTML =
       "<span style=\"color:#94a3b8;font-weight:700;\">Экосистема Leo:</span>" +
-      `<a href="https://leo-doc-sanitizer${P}" style="color:#38bdf8;">Очиститель договоров (РК/РФ)</a>` +
+      `<a href="https://leo-doc-sanitizer${P}" style="color:#34d399;">Очиститель договоров (РК/РФ)</a>` +
       `<a href="https://leo-mcp-linter${P}" style="color:#fbbf24;">Проверка ИИ-агентов (MCP)</a>` +
       `<a href="https://leo-agent-scanner${P}" style="color:#a78bfa;">Защита сайтов (Scanner)</a>` +
       "<a href=\"https://github.com\" target=\"_blank\" style=\"color:#34d399;margin-left:auto;\">Открытый код (GitHub)</a>";
@@ -443,8 +453,8 @@ ANONYMIZED CONTRACT TEXT:\n\n` + out
     document.getElementById("universalFileInput").addEventListener("change", (e) => handleUniversalFile(e.target.files?.[0]));
     const dz = document.getElementById("dropZone");
     dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.style.borderColor = "#10b981"; });
-    dz.addEventListener("dragleave", () => { dz.style.borderColor = "#38bdf8"; });
-    dz.addEventListener("drop", (e) => { e.preventDefault(); dz.style.borderColor = "#38bdf8"; handleUniversalFile(e.dataTransfer?.files?.[0]); });
+    dz.addEventListener("dragleave", () => { dz.style.borderColor = "#34d399"; });
+    dz.addEventListener("drop", (e) => { e.preventDefault(); dz.style.borderColor = "#34d399"; handleUniversalFile(e.dataTransfer?.files?.[0]); });
     let currentLang = localStorage.getItem("leo_lang") || ((navigator.language || "").toLowerCase().startsWith("ru") ? "ru" : "en");
 
     function applyDocLang(lang) {
@@ -464,10 +474,10 @@ ANONYMIZED CONTRACT TEXT:\n\n` + out
       const btnRu = document.getElementById("langRu");
       const btnEn = document.getElementById("langEn");
       if (btnRu && btnEn) {
-        btnRu.style.background = isEn ? "#1e293b" : "#38bdf8";
-        btnRu.style.color = isEn ? "#94a3b8" : "#0f172a";
-        btnEn.style.background = isEn ? "#38bdf8" : "#1e293b";
-        btnEn.style.color = isEn ? "#0f172a" : "#94a3b8";
+        btnRu.style.background = isEn ? "#11131a" : "#34d399";
+        btnRu.style.color = isEn ? "#94a3b8" : "#07080c";
+        btnEn.style.background = isEn ? "#34d399" : "#11131a";
+        btnEn.style.color = isEn ? "#07080c" : "#94a3b8";
       }
 
       const h1 = document.querySelector(".top-bar h1");

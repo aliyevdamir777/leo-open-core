@@ -5,23 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Leo MCP & Prompt Linter — Проверка конфигов ИИ-агентов (РК / РФ)</title>
   <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --panel-alt: #162033;
-      --border: #334155;
+        :root {
+      --bg: #090a0f;
+      --card: #11131a;
+      --panel-alt: #171a24;
+      --input-bg: #07080c;
+      --border: #222634;
+      --border-hover: #353b50;
       --text: #f1f5f9;
       --muted: #94a3b8;
-      --accent: #3b82f6;
-      --accent-hover: #2563eb;
+      --accent: #10b981;
+      --accent-hover: #059669;
       --ok: #10b981;
+      --ok-hover: #059669;
+      --blue: #10b981;
       --warn: #f59e0b;
-      --err: #ef4444;
+      --err: #f43f5e;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased;
       background: var(--bg);
       color: var(--text);
       font-size: 14px;
@@ -182,18 +186,24 @@
       align-items: center;
       gap: 8px;
     }
+      nav a[href*="mcp.leocore.kz"] {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: #34d399;
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
 <div class="wrap">
           <nav>
     <span style="color:#94a3b8;font-weight:700;margin-right:6px;">Экосистема Leo:</span>
-    <a href="https://docs.leocore.kz" style="color:#38bdf8;">Очиститель договоров (РК/РФ)</a>
+    <a href="https://docs.leocore.kz" style="color:#34d399;">Очиститель договоров (РК/РФ)</a>
     <a href="https://mcp.leocore.kz" style="color:#fbbf24;">Проверка ИИ-агентов (MCP)</a>
     <a href="https://scanner.leocore.kz" style="color:#a78bfa;">Защита сайтов (Scanner)</a>
     <a href="https://logs.leocore.kz" style="color:#2dd4bf;">Очистка логов (Logs)</a>
     <a href="https://ved.leocore.kz" style="color:#34d399;">ВЭД-терминал (KEDEN)</a>
-    <a href="https://t.me/Leocoreadmin" target="_blank" style="color:#38bdf8;margin-left:auto;border:1px solid #1e3a8a;background:#0f172a;">💬 @Leocoreadmin</a>
+    <a href="https://t.me/Leocoreadmin" target="_blank" style="color:#34d399;margin-left:auto;border:1px solid #064e3b;background:#07080c;">💬 @Leocoreadmin</a>
     <a href="https://github.com/aliyevdamir777/leo-open-core" target="_blank" style="color:#94a3b8;">GitHub</a>
   </nav>
 
@@ -204,8 +214,8 @@
     </div>
     <div id="zeroBytesBadge" style="font-size:0.82rem;color:var(--ok);font-weight:600;">🔒 0 байт кода уходит на сервер (проверка локально в браузере)</div>
   <div style="display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden;margin-left:8px;">
-      <button type="button" id="langRu" style="padding:3px 8px;font-size:0.75rem;border-radius:0;background:var(--accent);color:#0f172a;">RU</button>
-      <button type="button" id="langEn" style="padding:3px 8px;font-size:0.75rem;border-radius:0;background:#1e293b;color:var(--muted);">EN</button>
+      <button type="button" id="langRu" style="padding:3px 8px;font-size:0.75rem;border-radius:0;background:var(--accent);color:#07080c;">RU</button>
+      <button type="button" id="langEn" style="padding:3px 8px;font-size:0.75rem;border-radius:0;background:#11131a;color:var(--muted);">EN</button>
     </div>
   </header>
 
@@ -658,10 +668,10 @@
       const btnRu = document.getElementById("langRu");
       const btnEn = document.getElementById("langEn");
       if (btnRu && btnEn) {
-        btnRu.style.background = isEn ? "#1e293b" : "var(--accent)";
-        btnRu.style.color = isEn ? "var(--muted)" : "#0f172a";
-        btnEn.style.background = isEn ? "var(--accent)" : "#1e293b";
-        btnEn.style.color = isEn ? "#0f172a" : "var(--muted)";
+        btnRu.style.background = isEn ? "#11131a" : "var(--accent)";
+        btnRu.style.color = isEn ? "var(--muted)" : "#07080c";
+        btnEn.style.background = isEn ? "var(--accent)" : "#11131a";
+        btnEn.style.color = isEn ? "#07080c" : "var(--muted)";
       }
 
       const zb = document.getElementById("zeroBytesBadge");

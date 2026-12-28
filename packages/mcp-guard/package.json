@@ -1,0 +1,1 @@
+{"name":"@leocore/mcp-guard","version":"1.0.0","type":"module","license":"MIT","bin":{"leocore-mcp-guard":"./mcp-proxy.js"},"exports":{".":"./runtime-shield.js","./proxy":"./mcp-proxy.js","./verifier":"./bundle-verifier.js"}}

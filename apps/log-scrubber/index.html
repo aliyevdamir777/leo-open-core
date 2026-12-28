@@ -5,23 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Leo Log-Scrubber — Локальная очистка логов и трассировок (Zero-Raw-Bytes)</title>
   <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --panel-alt: #162033;
-      --border: #334155;
+        :root {
+      --bg: #090a0f;
+      --card: #11131a;
+      --panel-alt: #171a24;
+      --input-bg: #07080c;
+      --border: #222634;
+      --border-hover: #353b50;
       --text: #f1f5f9;
       --muted: #94a3b8;
-      --accent: #3b82f6;
-      --accent-hover: #2563eb;
+      --accent: #10b981;
+      --accent-hover: #059669;
       --ok: #10b981;
+      --ok-hover: #059669;
+      --blue: #10b981;
       --warn: #f59e0b;
-      --err: #ef4444;
+      --err: #f43f5e;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased;
       background: var(--bg);
       color: var(--text);
       font-size: 14px;
@@ -204,18 +208,24 @@
       overflow-x: auto;
       color: var(--ok);
     }
+      nav a[href*="logs.leocore.kz"] {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: #34d399;
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
 <div class="wrap">
   <nav>
     <span style="color:#94a3b8;font-weight:700;margin-right:6px;">Экосистема Leo:</span>
-    <a href="https://docs.leocore.kz" style="color:#38bdf8;">Очиститель договоров (РК/РФ)</a>
+    <a href="https://docs.leocore.kz" style="color:#34d399;">Очиститель договоров (РК/РФ)</a>
     <a href="https://mcp.leocore.kz" style="color:#fbbf24;">Проверка ИИ-агентов (MCP)</a>
     <a href="https://scanner.leocore.kz" style="color:#a78bfa;">Защита сайтов (Scanner)</a>
     <a href="https://logs.leocore.kz" style="color:#2dd4bf;border:1px solid #2dd4bf55;">Очистка логов (Log-Scrubber)</a>
     <a href="https://ved.leocore.kz" style="color:#34d399;">ВЭД-терминал (KEDEN)</a>
-    <a href="https://t.me/Leocoreadmin" target="_blank" style="color:#38bdf8;margin-left:auto;border:1px solid #38bdf8;background:#0f172a;">💬 @Leocoreadmin</a>
+    <a href="https://t.me/Leocoreadmin" target="_blank" style="color:#34d399;margin-left:auto;border:1px solid #34d399;background:#07080c;">💬 @Leocoreadmin</a>
     <a href="https://github.com" target="_blank" style="color:#94a3b8;">GitHub</a>
   </nav>
 
@@ -228,7 +238,7 @@
       <div id="zeroBytesBadge" style="font-size:0.82rem;color:var(--ok);font-weight:600;">🔒 0 байт логов уходит на сервер (всё локально в браузере)</div>
       <div style="display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden;">
         <button type="button" id="langRu" style="padding:3px 8px;font-size:0.75rem;border-radius:0;background:var(--accent);color:#ffffff;">RU</button>
-        <button type="button" id="langEn" style="padding:3px 8px;font-size:0.75rem;border-radius:0;background:#1e293b;color:#94a3b8;">EN</button>
+        <button type="button" id="langEn" style="padding:3px 8px;font-size:0.75rem;border-radius:0;background:#11131a;color:#94a3b8;">EN</button>
       </div>
     </div>
   </header>
@@ -259,7 +269,7 @@
         <span id="rightTitle">2. Очищенный лог и правила маскировки</span>
         <span id="statusBadge" style="font-size:0.8rem;color:var(--muted);">Ожидание запуска</span>
       </h2>
-      <div class="stats" id="statsBar" style="min-height:41px;align-items:center;background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:6px 12px;"><span style="font-size:0.82rem;color:var(--muted);">🛡 Сводка найденных секретов и IP появится здесь</span></div>
+      <div class="stats" id="statsBar" style="min-height:41px;align-items:center;background:#07080c;border:1px solid var(--border);border-radius:8px;padding:6px 12px;"><span style="font-size:0.82rem;color:var(--muted);">🛡 Сводка найденных секретов и IP появится здесь</span></div>
       <textarea id="logOutput" style="height:130px;" readonly placeholder="Здесь появится очищенный стектрейс с сохранёнными кодами ошибок и номерами строк..."></textarea>
       <div class="row">
         <button type="button" class="btn-ok" id="btnCopyClean">Копировать чистый лог</button>
@@ -473,9 +483,9 @@
 
       const btnRu = document.getElementById("langRu");
       const btnEn = document.getElementById("langEn");
-      btnRu.style.background = isEn ? "#1e293b" : "var(--accent)";
+      btnRu.style.background = isEn ? "#11131a" : "var(--accent)";
       btnRu.style.color = isEn ? "#94a3b8" : "#ffffff";
-      btnEn.style.background = isEn ? "var(--accent)" : "#1e293b";
+      btnEn.style.background = isEn ? "var(--accent)" : "#11131a";
       btnEn.style.color = isEn ? "#ffffff" : "#94a3b8";
 
       const navLabel = document.querySelector("nav span");
