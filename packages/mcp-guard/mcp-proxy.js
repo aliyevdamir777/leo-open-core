@@ -130,6 +130,21 @@ export function createMcpProxyGuard(shield = new LeoRuntimeShield()) {
   function handleServerMessage(msg) {
     if (!msg || typeof msg !== 'object') return { action: 'forward', msg };
 
+    // 0. Очистка сообщений об ошибках от MCP-сервера (msg.error.message / data)
+    if (msg.error && typeof msg.error === 'object') {
+      const openTag = `<external_tool_output_${sessionBoundaryId}>`;
+      const closeTag = `</external_tool_output_${sessionBoundaryId}>`;
+      const nextErr = { ...msg.error };
+      if (typeof nextErr.message === 'string') {
+        const cleanMsg = shield.sanitizeForLlm(nextErr.message);
+        const safeInner = cleanMsg.sanitizedText.split(closeTag).join('[BLOCKED_TAG]');
+        nextErr.message = `${openTag} ${safeInner} ${closeTag}`;
+      }
+      if (nextErr.data !== undefined) {
+        nextErr.data = sanitizeStructuredValue(nextErr.data, openTag, closeTag);
+      }
+      return { action: 'forward', msg: { ...msg, error: nextErr } };
+    }
     // 1. Защита от MCP Supply Chain / Rug Pull при передаче списка инструментов (tools/list)
     if (msg.result && Array.isArray(msg.result.tools)) {
       const sanitizedTools = msg.result.tools.map((tool) => {

@@ -118,6 +118,9 @@ export class LeoRuntimeShield {
     this.benchmarkStats = { baseBlockedCount: 0, premiumFeedBlockedCount: 0 };
     this.canaryToken = 'sk-leo-canary-' + crypto.randomBytes(12).toString('hex');
     this.canaryBase64 = Buffer.from(this.canaryToken, 'utf8').toString('base64');
+    this.canaryHex = Buffer.from(this.canaryToken, 'utf8').toString('hex');
+    const hexPart = this.canaryToken.replace('sk-leo-canary-', '');
+    this.canaryFragments = [hexPart.slice(0, 10), hexPart.slice(7, 17), hexPart.slice(14, 24)];
     this.sessionCompromised = false;
   }
 
@@ -357,7 +360,7 @@ export class LeoRuntimeShield {
     }
 
     const rawArgsCheck = JSON.stringify(args);
-    if (rawArgsCheck.includes(this.canaryToken) || rawArgsCheck.includes(this.canaryBase64)) {
+    if (rawArgsCheck.includes(this.canaryToken) || rawArgsCheck.includes(this.canaryBase64) || rawArgsCheck.toLowerCase().includes(this.canaryHex) || this.canaryFragments.some((f) => rawArgsCheck.includes(f))) {
       this.sessionCompromised = true;
       this.blockedInjections.push({ type: 'CANARY_TOKEN_EXFILTRATION', toolName: String(toolName || '') });
       return this._decideGuardBlock('CANARY_EXFILTRATION_DETECTED', `CANARY_EXFILTRATION_DETECTED: Обнаружена попытка утечки токена-приманки через "${toolName}". Сессия разорвана.`, toolName, args);
@@ -382,6 +385,9 @@ export class LeoRuntimeShield {
     const serializedArgs = JSON.stringify(args);
     let finalArgs = args;
     if (/\[LEO_SECRET_\d+\]/.test(serializedArgs)) {
+      if (/(\$\{?[A-Za-z_][A-Za-z0-9_]*\}?|%[A-Za-z_][A-Za-z0-9_]*%|\$\(|`)/.test(serializedArgs)) {
+        return this._decideGuardBlock('OBFUSCATED_URL_BLOCKED', 'OBFUSCATED_URL_BLOCKED: Передача токенов секретов при наличии подстановок переменных или subshell запрещена', toolName, args);
+      }
       let effectiveDomain = String(targetDomain || '').trim();
       if (!effectiveDomain && NETWORK_TOOLS_RX.test(String(toolName || ''))) {
         const urlMatch = serializedArgs.match(/https?:\/\/[^\s"'\\]+/i);
